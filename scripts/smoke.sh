@@ -27,7 +27,11 @@ check "/people?count=25&seed=42&format=csv" 200
 
 check "/people?count=25&seed=42&format=csv&zip=true" 200
 grep -qi '^content-type: *application/zip' "$headers" || { echo "FAIL the zip was not application/zip"; fail=1; }
-[ "$(unzip -p "$body")" = "$first" ] || { echo "FAIL the zip did not hold the same CSV"; fail=1; }
+# The CSV and the data credit, and nothing else.
+[ "$(unzip -Z1 "$body" | tr '\n' ' ')" = "people-42.csv NOTICE.txt " ] \
+  || { echo "FAIL the zip held $(unzip -Z1 "$body" | tr '\n' ' '), not people-42.csv and NOTICE.txt"; fail=1; }
+[ "$(unzip -p "$body" people-42.csv)" = "$first" ] || { echo "FAIL the zip did not hold the same CSV"; fail=1; }
+unzip -p "$body" NOTICE.txt | grep -q 'GeoNames' || { echo "FAIL the zip's NOTICE.txt did not credit GeoNames"; fail=1; }
 
 check "/names?count=3&seed=1&format=json" 200
 check "/companies?count=10&seed=1" 200
