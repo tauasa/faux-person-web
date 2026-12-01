@@ -66,6 +66,38 @@ class RowsRequestTest {
     }
 
     @Test
+    void anEmployerIsItsCompaniesSeedAndPositionTogether() {
+        assertNull(RowsRequest.parse(Kind.PEOPLE, Map.of(), PROPS).employer());
+        assertEquals(new Employer(-8L, 5000),
+                RowsRequest.parse(Kind.PEOPLE, Map.of("employerSeed", " -8", "employer", "5000 "), PROPS).employer());
+        assertEquals(new Employer(-8L, 5000), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employerSeed", "-8", "employer", "5000"), PROPS).sortedKey(1L).rows().employer(),
+                "it reaches the rows key");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "employerSeed, x, employer, 3, employerSeed",
+            "employerSeed, '', employer, 3, employerSeed",
+            "employerSeed, 4, employer, '', employer",
+            "employerSeed, 4, employer, 0, employer",
+            "employerSeed, 4, employer, 5001, employer",
+            "employerSeed, 4, employer, two, employer"})
+    void aBadEmployerIsRefusedNamingTheParameter(String k1, String v1, String k2, String v2, String named) {
+        BadParameterException e = assertThrows(BadParameterException.class,
+                () -> RowsRequest.parse(Kind.PEOPLE, Map.of(k1, v1, k2, v2), PROPS));
+        assertEquals(named, e.parameter());
+        assertTrue(e.getMessage().startsWith(named + " must be"), e.getMessage());
+    }
+
+    @Test
+    void theEmployerIsIgnoredWhereItDoesNotApply() {
+        for (Kind kind : new Kind[] {Kind.NAMES, Kind.COMPANIES}) {
+            assertNull(RowsRequest.parse(kind, Map.of("employerSeed", "x", "employer", "0"), PROPS).employer());
+        }
+    }
+
+    @Test
     void zipIsTrueOrFalseForAnExport() {
         assertTrue(RowsRequest.parse(Kind.NAMES, Map.of("format", "csv", "zip", "TRUE"), PROPS).zip());
         assertFalse(RowsRequest.parse(Kind.NAMES, Map.of("format", "csv", "zip", "false"), PROPS).zip());

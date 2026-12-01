@@ -75,8 +75,17 @@
     <input type="hidden" name="sort" th:value="${view.form().sort()}">
     <input type="hidden" name="dir" th:value="${view.form().dir()}">
     <input type="hidden" name="size" th:value="${view.form().size()}">
+    <th:block th:if="${view.form().workplace()}">
+      <input type="hidden" name="employerSeed" th:value="${view.form().workplace().seed()}">
+      <input type="hidden" name="employer" th:value="${view.form().workplace().position()}">
+    </th:block>
     <button type="submit" class="primary">Generate</button>
   </form>
+
+  <p class="workplace" th:if="${view.form().workplace()}" th:with="w=${view.form().workplace()}">
+    Everyone works for <strong th:text="${w.name()}">Hartwall</strong>.
+    <a th:href="${w.clearHref()}">Give each their own employer</a>
+  </p>
 
   <p class="error" role="alert" th:if="${view.error()}" th:text="${view.error()}">count must be ...</p>
 
@@ -107,13 +116,35 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="row : ${t.rows()}">
-          <td th:each="cell, c : ${row}" th:text="${cell}"
+        <tr th:each="row : ${t.rows()}" th:attr="data-employer=${row.employer()}">
+          <td th:each="cell, c : ${row.cells()}" th:text="${cell}"
               th:dir="${t.headers()[c.index].ownScript()} ? 'auto' : null">value</td>
         </tr>
         </tbody>
       </table>
     </div>
+
+    <!-- The Companies page's dialog: the script fills in the company clicked and opens it. -->
+    <dialog id="company-dialog" class="company-dialog" th:if="${t.hiring()}" th:with="h=${t.hiring()}"
+            aria-labelledby="company-dialog-title">
+      <h2 id="company-dialog-title">Company</h2>
+      <dl id="company-fields"></dl>
+      <form method="get" action="people">
+        <input type="hidden" name="employerSeed" th:value="${h.employerSeed()}">
+        <input type="hidden" name="employer" id="company-employer" value="">
+        <input type="hidden" name="real" th:value="${h.real()}">
+        <label>Generate
+          <select name="count">
+            <option th:each="o : ${h.counts()}" th:value="${o.value()}" th:text="${o.label()}"
+                    th:selected="${o.selected()}">10</option>
+          </select>
+          People</label>
+        <div class="dialog-buttons">
+          <button type="submit" class="primary">Generate</button>
+          <button type="button" id="company-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="pager">
       <nav class="sizes" aria-label="Rows per page">Rows per page:

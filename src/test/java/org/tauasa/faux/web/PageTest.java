@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class PageTest extends HttpTest {
 
-    private static final Pattern ROW = Pattern.compile("<tr>\\s*((?:<td[^>]*>[^<]*</td>\\s*)+)</tr>");
+    private static final Pattern ROW = Pattern.compile("<tr[^>]*>\\s*((?:<td[^>]*>[^<]*</td>\\s*)+)</tr>");
     private static final Pattern CELL = Pattern.compile("<td[^>]*>([^<]*)</td>");
 
     /** The table's body rows, each as its cells. */
@@ -238,6 +238,87 @@ class PageTest extends HttpTest {
         assertTrue(companies.contains("name=\"real\""));
         assertTrue(people.contains("name=\"region\""));
         assertTrue(people.contains("name=\"real\""));
+    }
+
+    /** The dialog's Generate makes people from these: the page's seed and real setting, and the row clicked. */
+    @Test
+    void eachCompanyRowCarriesWhatMakesPeopleWhoWorkThere() {
+        String html = get("/companies?count=30&seed=2&real=true&sort=city&dir=desc&page=2&size=25").body();
+        String dialog = between(html, "<dialog id=\"company-dialog\"", "</dialog>");
+        assertTrue(dialog.contains("<form method=\"get\" action=\"people\">"), "a plain GET to the People page");
+        assertTrue(dialog.contains("<input type=\"hidden\" name=\"employerSeed\" value=\"2\">")
+                && dialog.contains("<input type=\"hidden\" name=\"employer\" id=\"company-employer\" value=\"\">")
+                && dialog.contains("<input type=\"hidden\" name=\"real\" value=\"true\">"), dialog);
+        assertTrue(Pattern.compile("<label>Generate\\s*<select name=\"count\">.*</select>\\s*People</label>",
+                Pattern.DOTALL).matcher(dialog).find(), "reads Generate <select> People");
+        List<String> counts = Pattern.compile("<option value=\"(\\d+)\"").matcher(dialog).results()
+                .map(m -> m.group(1)).toList();
+        assertEquals(List.of("10", "25", "50", "100", "250", "500", "1000", "2500", "5000"), counts,
+                "up to the most one request may ask for");
+        assertTrue(dialog.contains("<option value=\"10\" selected=\"selected\">10</option>"), "10 to start");
+        assertTrue(dialog.indexOf(">Generate</button>") < dialog.indexOf(">Cancel</button>"),
+                "Generate, then Cancel");
+        assertTrue(dialog.contains("<button type=\"button\" id=\"company-cancel\">"), "Cancel submits nothing");
+        List<String> positions = Pattern.compile("<tr data-employer=\"(\\d+)\">").matcher(html).results()
+                .map(m -> m.group(1)).toList();
+        List<List<String>> rows = rows(html);
+        assertEquals(rows.size(), positions.size(), "one per row");
+        // Each position names the company in that row, among the seed's companies in the order generated.
+        List<?> generated = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 30, 2L, null, true));
+        for (int i = 0; i < rows.size(); i++) {
+            Object company = generated.get(Integer.parseInt(positions.get(i)) - 1);
+            assertEquals(String.valueOf(Kind.COMPANIES.columns().get(0).valueOf(company)), rows.get(i).get(0));
+        }
+        for (String path : List.of("/people?count=5&seed=1", "/names?count=5&seed=1")) {
+            String other = get(path).body();
+            assertFalse(other.contains("data-employer") || other.contains("company-dialog"),
+                    path + " has no companies to work for");
+        }
+    }
+
+    @Test
+    void peopleWithAnEmployerAllWorkThereAndThePageKeepsIt() {
+        String html = get("/people?count=40&seed=6&real=false&employerSeed=2&employer=7&size=50").body();
+        Object company = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 7, 2L, null, false)).get(6);
+        String name = String.valueOf(Kind.COMPANIES.columns().get(0).valueOf(company));
+        int employer = Kind.PEOPLE.columns().stream().map(Column::key).toList().indexOf("employer");
+        List<List<String>> rows = rows(html);
+        assertEquals(40, rows.size());
+        // Western-only seeds drop Native name, which comes before Employer.
+        int shift = html.contains(">Native name<") ? 0 : 1;
+        rows.forEach(r -> assertEquals(name, r.get(employer - shift)));
+
+        assertTrue(html.contains("Everyone works for <strong>" + name + "</strong>."), "said above the table");
+        assertTrue(html.contains("<input type=\"hidden\" name=\"employerSeed\" value=\"2\">")
+                && html.contains("<input type=\"hidden\" name=\"employer\" value=\"7\">"), "Generate keeps it");
+        Matcher links = Pattern.compile("href=\"(people\\?[^\"]+)\"").matcher(html);
+        int count = 0;
+        while (links.find()) {
+            String link = links.group(1);
+            boolean clear = !link.contains("employer");
+            if (clear) {
+                assertTrue(link.contains("seed=6"), "the same people, with their own employers: " + link);
+            } else {
+                assertTrue(link.contains("employerSeed=2&amp;employer=7"), link);
+                count++;
+            }
+        }
+        assertTrue(count > 20, "headers, pages, sizes and exports all keep it: " + count);
+        assertEquals(1, html.split("Give each their own employer").length - 1);
+
+        String plain = get("/people?count=5&seed=1").body();
+        assertFalse(plain.contains("Everyone works for") || plain.contains("name=\"employer\""));
+    }
+
+    @Test
+    void theDialogOffersOnlyCountsARequestMayAskFor() {
+        assertEquals(List.of("10", "25", "50", "100", "250"),
+                PageView.hiringCounts(400).stream().map(PageView.Option::value).toList());
+        assertEquals(List.of("7"), PageView.hiringCounts(7).stream().map(PageView.Option::value).toList(),
+                "under every choice, the limit itself");
+        assertEquals(List.of(true, false), PageView.hiringCounts(25).stream().map(PageView.Option::selected).toList(),
+                "the first is selected");
+        assertEquals("2,500", PageView.hiringCounts(5000).get(7).label());
     }
 
     @Test

@@ -24,9 +24,10 @@ import org.tauasa.faux.model.Region;
  * @param descending sort Z to A
  * @param page       the page to show, from 1. HTML only
  * @param size       rows per page. HTML only
+ * @param employer   the one company every person works for, or {@code null}. People only
  */
 public record RowsRequest(Kind kind, int count, Long seed, Region region, boolean real, Format format,
-        boolean zip, Column sort, boolean descending, int page, int size) {
+        boolean zip, Column sort, boolean descending, int page, int size, Employer employer) {
 
     /** The page sizes the page offers, in order. */
     public static final List<Integer> PAGE_SIZES = List.of(25, 50, 100, 250);
@@ -52,12 +53,49 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
             page = page(params.get("page"));
             size = size(params.get("size"), properties);
         }
-        return new RowsRequest(kind, count, seed, region, real, format, zip, sort, descending, page, size);
+        Employer employer = kind.usesEmployer()
+                ? employer(params.get("employerSeed"), params.get("employer"), properties) : null;
+        return new RowsRequest(kind, count, seed, region, real, format, zip, sort, descending, page, size, employer);
     }
 
     /** The rows key, with the seed given or chosen. */
     public RowsKey.Sorted sortedKey(long chosenSeed) {
-        return new RowsKey.Sorted(new RowsKey(kind, count, chosenSeed, region, real), sort.key(), descending);
+        return new RowsKey.Sorted(new RowsKey(kind, count, chosenSeed, region, real, employer), sort.key(),
+                descending);
+    }
+
+    /**
+     * Both or neither: a company is its companies' seed and its position among
+     * them. A position past the most companies one request can show can't be
+     * on the Companies page, so it's refused before anything is generated.
+     */
+    private static Employer employer(String seedValue, String positionValue, FauxWebProperties properties) {
+        if (blank(seedValue) && blank(positionValue)) {
+            return null;
+        }
+        if (blank(seedValue)) {
+            throw new BadParameterException("employerSeed", "employerSeed must be given with employer");
+        }
+        long employerSeed;
+        try {
+            employerSeed = Long.parseLong(seedValue.strip());
+        } catch (NumberFormatException e) {
+            throw new BadParameterException("employerSeed",
+                    "employerSeed must be a whole number from " + Long.MIN_VALUE + " to " + Long.MAX_VALUE);
+        }
+        String message = "employer must be a whole number from 1 to " + properties.maxCount();
+        if (blank(positionValue)) {
+            throw new BadParameterException("employer", message);
+        }
+        try {
+            int position = Integer.parseInt(positionValue.strip());
+            if (position < 1 || position > properties.maxCount()) {
+                throw new BadParameterException("employer", message);
+            }
+            return new Employer(employerSeed, position);
+        } catch (NumberFormatException e) {
+            throw new BadParameterException("employer", message);
+        }
     }
 
     private static boolean blank(String value) {

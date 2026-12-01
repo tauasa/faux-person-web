@@ -32,7 +32,23 @@ public final class Links {
         if (request.kind().usesReal()) {
             params.put("real", String.valueOf(request.real()));
         }
+        if (request.employer() != null) {
+            params.put("employerSeed", String.valueOf(request.employer().seed()));
+            params.put("employer", String.valueOf(request.employer().position()));
+        }
         return params;
+    }
+
+    /** The same people, each with their own employer: this page's link without the employer. */
+    public String anyEmployer() {
+        Map<String, String> params = rowParams();
+        params.remove("employerSeed");
+        params.remove("employer");
+        params.put("sort", request.sort().key());
+        params.put("dir", request.descending() ? "desc" : "asc");
+        params.put("page", "1");
+        params.put("size", String.valueOf(request.size()));
+        return build(request.kind().path(), params);
     }
 
     /** This page's rows, sorted and paged as given. */

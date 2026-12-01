@@ -85,8 +85,25 @@ from it.
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 to the last page | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | `faux.web.default-size` (25) | `html` only |
+| `employerSeed` | any `long`; only with `employer` | none | people |
+| `employer` | 1 to `faux.web.max-count`; only with `employerSeed` | none: each person has their own employer | people |
 
 A parameter that doesn't apply to the kind is ignored, as in faux-person-fx.
+
+**One employer.** `employerSeed` and `employer` name one company by where it
+comes from, not by its text: the company at that position, from 1, among the
+companies `employerSeed` generates, in the order generated, with `real`
+deciding whether it's the real or the `[faux]` one. A seed's companies come
+out in the same order however many are asked for, so it's the company the
+Companies page shows for that seed and real setting. faux-person can't set an
+employer, so the app generates the people as usual and then gives each that
+company and moves their email to its domain, the way faux-person makes an
+email from the employer's. Everything else about a person stays as the seed
+gives it, including their address: with mixed regions, people live in many
+countries while the company has one headquarters. Both parameters are part of
+the rows key and the ETag. Only numbers cross the request, so no text from a
+client reaches a row. One without the other, or a position out of range, is a
+`400`.
 A bad value (a count over the limit, a seed that isn't a number, an unknown
 region, sort key or format, a page past the last) is a `400 Bad Request`
 naming the parameter and what it accepts. Every check runs before anything is
@@ -150,7 +167,7 @@ was used.
 
 | Cache | Key | Holds | Weighed by |
 |---|---|---|---|
-| Rows | kind, count, seed, region, real | The generated rows | Row count |
+| Rows | kind, count, seed, region, real, employer | The generated rows | Row count |
 | Sorted | rows key + sort + dir | The same rows in that order (references, not copies) | Row count |
 | Bodies | sorted key + format (not `html`) + zip | The finished body bytes | Bytes |
 
@@ -232,7 +249,7 @@ can't do.
 - **Seed history.** The seed box offers the seeds this browser used before,
   newest first: up to 20 each for Names, Companies and People. The script
   keeps them in the browser's `localStorage`. The server never sees the list.
-- **A row's card.** A second after the mouse moves onto a row, the row is
+- **A row's card**, on People and Names. A second after the mouse moves onto a row, the row is
   outlined and a card shows below it, or above it if there's no room below, or
   over part of it if there's room on neither side. The card has each column's
   title and value, two to a line from 760px wide and one below that, and a
@@ -243,6 +260,25 @@ can't do.
   one. It's for mouse users only: touch has no hover, and the keyboard can't
   open it. The Copy button shows only where the browser offers clipboard
   access.
+- **A company's dialog**, on Companies, in place of the card. A row under the
+  mouse is highlighted, and the pointer shows it can be clicked. Clicking it,
+  or Enter or Space on it (the script makes each row focusable), opens a modal
+  dialog (`<dialog>`, `showModal()`) titled with the company's name, with each
+  column's title and value, then **Generate** `<select>` **People** and the
+  **Generate** and **Cancel** buttons. The select offers 10, 25, 50, 100, 250,
+  500, 1,000, 2,500 and 5,000, those up to `max-count` (just `max-count` when
+  it's under 10), with 10 selected. **Cancel** and Escape close the dialog.
+  **Generate** closes it and submits a plain `GET` form to `/people` with
+  `count`, `employerSeed`, `employer` and `real`, which opens the People tab
+  with that many people working for the company. The page writes the dialog
+  with the page's seed and real setting; each row carries its position in
+  `data-employer`, which the script copies in when the row is clicked. A drag
+  to select text doesn't open it. It needs the script; without it, the rows
+  do nothing.
+- **One employer on the People page.** With `employerSeed` and `employer`, a
+  line under the controls says "Everyone works for" the company, with a **Give
+  each their own employer** link to the same people without them. The form
+  keeps both as hidden fields, and every link the page writes keeps them.
 - **Other formats.** Filled buttons that change color on hover, linking to the
   same rows as CSV, pipe, tab-delimited and JSON, each in a zip file, and the
   cURL command for the CSV, with a Copy button. **Zip
@@ -262,7 +298,7 @@ can't do.
 - **Light and dark** follow the browser's `prefers-color-scheme`.
 
 faux-person-fx shows a record dialog on double-click. Here a row's card does
-that job for mouse users, on hover.
+that job for mouse users, on hover, and on Companies a click opens a dialog.
 
 ## Security
 
@@ -408,12 +444,12 @@ instance. These were added; each can be dropped.
 
 | Test | Protects |
 |---|---|
-| `GenerationTest` | The same key gives equal rows from separate generators; people don't depend on today's date; parameters that don't apply can't split the cache |
-| `RowsRequestTest` | Defaults, the count limit, bad seeds, regions, sort keys, formats, pages and sizes are refused with the parameter named; settings that make no sense stop the app; the default rows per page comes from the settings, and must be a size the page offers |
+| `GenerationTest` | The same key gives equal rows from separate generators; people don't depend on today's date; parameters that don't apply can't split the cache; with an employer, every person works for the company the Companies page shows at that position, real or not, with an email at its domain and everything else unchanged, and the employer splits the people cache only |
+| `RowsRequestTest` | Defaults, the count limit, bad seeds, regions, sort keys, formats, pages and sizes are refused with the parameter named; the employer needs both its parameters and a position in range, and is ignored off the People page; settings that make no sense stop the app; the default rows per page comes from the settings, and must be a size the page offers |
 | `ExporterTest` | CSV, pipe, tab and JSON bodies: quoting, line ends, escaping, the header row, no byte-order mark |
 | `CacheTest` | A repeat generates nothing; orders and formats share one generation; the ceilings hold; a restarted store makes the same bytes; one key generates once under concurrency; when every permit is taken a miss is refused and a hit is served; a zip is its own body, made once |
-| `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last; `503` with `Retry-After` when busy; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
-| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"` |
+| `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
+| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Cancel, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
 
 `HttpTest` is their base: it starts the app on a random port and calls it

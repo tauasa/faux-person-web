@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.tauasa.faux.PersonGenerator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.tauasa.faux.model.Company;
+import org.tauasa.faux.model.Person;
 import org.tauasa.faux.model.Region;
 
 /** What idempotency rests on: a key always gives the same rows. */
@@ -64,6 +67,42 @@ class GenerationTest {
 
     private static Clock fixedOn(LocalDate date) {
         return Clock.fixed(date.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+    }
+
+    @Test
+    void everyoneWorksForTheCompanyTheCompaniesPageShowsAtThatPosition() {
+        for (boolean real : new boolean[] {false, true}) {
+            List<?> companies = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 40, 8L, null, real));
+            Company chosen = (Company) companies.get(16);
+            RowsKey key = new RowsKey(Kind.PEOPLE, 60, 3L, null, real, new Employer(8L, 17));
+            List<?> people = Kind.PEOPLE.generate(key);
+            List<?> own = Kind.PEOPLE.generate(new RowsKey(Kind.PEOPLE, 60, 3L, null, real));
+            assertEquals(60, people.size());
+            for (int i = 0; i < people.size(); i++) {
+                Person hired = (Person) people.get(i);
+                Person before = (Person) own.get(i);
+                assertEquals(chosen, hired.employer(), "real=" + real);
+                assertTrue(hired.email().endsWith("@" + chosen.domain()), hired.email());
+                // Everything else is the person the seed gives anyway.
+                assertEquals(before.name(), hired.name());
+                assertEquals(before.dateOfBirth(), hired.dateOfBirth());
+                assertEquals(before.address(), hired.address());
+                assertEquals(before.email().substring(0, before.email().indexOf('@')),
+                        hired.email().substring(0, hired.email().indexOf('@')));
+            }
+            assertEquals(people, Kind.PEOPLE.generate(key), "the same key gives the same people");
+        }
+    }
+
+    @Test
+    void anEmployerSplitsThePeopleCacheButNotTheOtherKinds() {
+        Employer employer = new Employer(8L, 3);
+        assertNotEquals(new RowsKey(Kind.PEOPLE, 10, 1L, null, false),
+                new RowsKey(Kind.PEOPLE, 10, 1L, null, false, employer));
+        assertNotEquals(new RowsKey(Kind.PEOPLE, 10, 1L, null, false, new Employer(8L, 4)),
+                new RowsKey(Kind.PEOPLE, 10, 1L, null, false, employer));
+        assertNull(new RowsKey(Kind.COMPANIES, 10, 1L, null, false, employer).employer());
+        assertNull(new RowsKey(Kind.NAMES, 10, 1L, null, false, employer).employer());
     }
 
     @Test

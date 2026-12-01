@@ -191,6 +191,16 @@ class RowsControllerTest extends HttpTest {
     }
 
     @Test
+    void theETagDependsOnTheEmployer() {
+        String own = header(get("/people?count=10&seed=4&format=csv"), "ETag");
+        String hired = header(get("/people?count=10&seed=4&format=csv&employerSeed=2&employer=3"), "ETag");
+        String other = header(get("/people?count=10&seed=4&format=csv&employerSeed=2&employer=4"), "ETag");
+        assertNotEquals(own, hired);
+        assertNotEquals(hired, other);
+        assertEquals(400, get("/people?count=10&seed=4&employer=3").statusCode(), "no seed for the companies");
+    }
+
+    @Test
     void aBadParameterIsA400NamingItAsPlainTextForExports() {
         HttpResponse<String> r = get("/people?count=5001&format=csv");
         assertEquals(400, r.statusCode());

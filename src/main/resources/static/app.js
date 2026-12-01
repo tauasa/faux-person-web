@@ -1,6 +1,7 @@
 // faux-person-web's page script. The page works without it; it adds what a
 // plain form can't do: the Random button, the seed history, the Copy buttons, a Zip
-// checkbox that's off for HTML, where it does nothing, and a row's card on hover.
+// checkbox that's off for HTML, where it does nothing, a row's card on hover, and
+// on the Companies page a dialog that makes people who work for the company clicked.
 // The seed history stays in this browser (localStorage). The server never sees it.
 (function () {
   "use strict";
@@ -103,16 +104,84 @@
     });
   }
 
+  var tbody = document.querySelector(".table-wrap tbody");
+  var titles = Array.prototype.map.call(document.querySelectorAll(".table-wrap thead th"), function (th) {
+    var title = th.querySelector("a span");
+    return (title || th).textContent.trim();
+  });
+  var lines = function (row) {
+    return Array.prototype.map.call(row.cells, function (cell, i) {
+      return { title: titles[i] || "Column " + (i + 1), value: cell.textContent, dir: cell.getAttribute("dir") };
+    });
+  };
+  // One field per line: a title, then its value. A native name keeps its
+  // direction: right to left for Hebrew or Arabic.
+  var fillFields = function (dl, row) {
+    dl.textContent = "";
+    return lines(row).map(function (line) {
+      var dt = document.createElement("dt");
+      var dd = document.createElement("dd");
+      dt.textContent = line.title;
+      dd.textContent = line.value;
+      if (line.dir) {
+        dd.dir = line.dir;
+      }
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+      return line.title + ": " + line.value;
+    }).join("\n");
+  };
+
+  // On the Companies page, clicking a row (or Enter on it) opens the company in a
+  // dialog that makes people who work there: Generate opens the People page with
+  // that company as everyone's employer, and Cancel closes it. The page writes the
+  // dialog; the script fills in the company. The company goes by its seed and
+  // position, never its name.
+  var companyDialog = document.getElementById("company-dialog");
+  if (tbody && companyDialog && typeof companyDialog.showModal === "function") {
+    var dialogTitle = document.getElementById("company-dialog-title");
+    var dialogFields = document.getElementById("company-fields");
+    var dialogEmployer = document.getElementById("company-employer");
+    var openCompany = function (row) {
+      fillFields(dialogFields, row);
+      dialogTitle.textContent = row.cells.length ? row.cells[0].textContent : "Company";
+      dialogEmployer.value = row.getAttribute("data-employer");
+      companyDialog.showModal();
+    };
+    Array.prototype.forEach.call(tbody.querySelectorAll("tr[data-employer]"), function (row) {
+      row.tabIndex = 0;
+      row.setAttribute("aria-haspopup", "dialog");
+      row.classList.add("clickable");
+    });
+    tbody.addEventListener("click", function (e) {
+      var row = e.target.closest("tr[data-employer]");
+      // A drag to select text isn't a click on the company.
+      if (row && !String(window.getSelection ? window.getSelection() : "")) {
+        openCompany(row);
+      }
+    });
+    tbody.addEventListener("keydown", function (e) {
+      var row = e.target.closest("tr[data-employer]");
+      if (row && e.target === row && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        openCompany(row);
+      }
+    });
+    document.getElementById("company-cancel").addEventListener("click", function () {
+      companyDialog.close();
+    });
+    // Generate closes the dialog, and the form goes on to the People page.
+    companyDialog.querySelector("form").addEventListener("submit", function () {
+      companyDialog.close();
+    });
+  }
+
   // Resting the mouse on a row for a second shows it in a card, one field per line,
-  // with a Copy button. Touch has no hover, so it's mouse only.
+  // with a Copy button. Touch has no hover, so it's mouse only. Not on the
+  // Companies page, where a click opens the company instead.
   var HOVER_MS = 1000;
   var LEAVE_MS = 300;
-  var tbody = document.querySelector(".table-wrap tbody");
-  if (tbody) {
-    var titles = Array.prototype.map.call(document.querySelectorAll(".table-wrap thead th"), function (th) {
-      var title = th.querySelector("a span");
-      return (title || th).textContent.trim();
-    });
+  if (tbody && !companyDialog) {
     var card = document.createElement("div");
     card.className = "row-card";
     card.hidden = true;
@@ -133,12 +202,6 @@
     document.body.appendChild(card);
 
     var showTimer, hideTimer, copyTimer, pending, shownRow, pointerX = 0, text = "";
-
-    var lines = function (row) {
-      return Array.prototype.map.call(row.cells, function (cell, i) {
-        return { title: titles[i] || "Column " + (i + 1), value: cell.textContent, dir: cell.getAttribute("dir") };
-      });
-    };
 
     var hide = function () {
       window.clearTimeout(hideTimer);
@@ -164,20 +227,7 @@
 
     var show = function (row) {
       hide();
-      fields.textContent = "";
-      text = lines(row).map(function (line) {
-        var dt = document.createElement("dt");
-        var dd = document.createElement("dd");
-        dt.textContent = line.title;
-        dd.textContent = line.value;
-        // A native name keeps its direction in the card too: right to left for Hebrew or Arabic.
-        if (line.dir) {
-          dd.dir = line.dir;
-        }
-        fields.appendChild(dt);
-        fields.appendChild(dd);
-        return line.title + ": " + line.value;
-      }).join("\n");
+      text = fillFields(fields, row);
       window.clearTimeout(copyTimer);
       copyRow.textContent = "Copy";
       rowCopied.textContent = "";
