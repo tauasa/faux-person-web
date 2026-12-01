@@ -277,7 +277,9 @@ can't do.
   do nothing.
 - **One employer on the People page.** With `employerSeed` and `employer`, a
   line under the controls says "Everyone works for" the company, with a **Give
-  each their own employer** link to the same people without them. The form
+  each their own employer** link to the same people without them. The line
+  sits on a yellow background, in light and dark, so it's seen; its link takes
+  the line's text color, since the accent blue is too faint on yellow. The form
   keeps both as hidden fields, and every link the page writes keeps them.
 - **Other formats.** Filled buttons that change color on hover, linking to the
   same rows as CSV, pipe, tab-delimited and JSON, each in a zip file, and the
