@@ -256,9 +256,9 @@ class PageTest extends HttpTest {
         assertEquals(List.of("10", "25", "50", "100", "250", "500", "1000", "2500", "5000"), counts,
                 "up to the most one request may ask for");
         assertTrue(dialog.contains("<option value=\"10\" selected=\"selected\">10</option>"), "10 to start");
-        assertTrue(dialog.indexOf(">Generate</button>") < dialog.indexOf(">Cancel</button>"),
-                "Generate, then Cancel");
-        assertTrue(dialog.contains("<button type=\"button\" id=\"company-cancel\">"), "Cancel submits nothing");
+        assertTrue(dialog.indexOf(">Generate</button>") < dialog.indexOf(">Close</button>"),
+                "Generate, then Close");
+        assertTrue(dialog.contains("<button type=\"button\" id=\"company-close\">"), "Close submits nothing");
         List<String> positions = Pattern.compile("<tr data-employer=\"(\\d+)\">").matcher(html).results()
                 .map(m -> m.group(1)).toList();
         List<List<String>> rows = rows(html);
@@ -312,14 +312,14 @@ class PageTest extends HttpTest {
 
     /** The script fills it with the row clicked and opens it; the page writes it, on People alone. */
     @Test
-    void thePeoplePageHasAPersonDialogWithCopyThenCancel() {
+    void thePeoplePageHasAPersonDialogWithCopyThenClose() {
         String html = get("/people?count=5&seed=1").body();
         String dialog = between(html, "<dialog id=\"person-dialog\"", "</dialog>");
         assertTrue(dialog.contains("aria-labelledby=\"person-dialog-title\""), "named by its title");
         assertTrue(dialog.contains("<dl id=\"person-fields\"></dl>"), "the script fills in the fields");
         int copy = dialog.indexOf("<button type=\"button\" id=\"person-copy\" class=\"primary\" hidden>Copy</button>");
-        int cancel = dialog.indexOf("<button type=\"button\" id=\"person-cancel\">Cancel</button>");
-        assertTrue(copy >= 0 && copy < cancel, "Copy, hidden until the script finds the clipboard, then Cancel");
+        int close = dialog.indexOf("<button type=\"button\" id=\"person-close\">Close</button>");
+        assertTrue(copy >= 0 && copy < close, "Copy, hidden until the script finds the clipboard, then Close");
         assertTrue(dialog.contains("id=\"person-copied\" role=\"status\""), "the script announces the copy");
         assertFalse(dialog.contains("<form"), "it changes nothing, so it submits nothing");
         for (String path : List.of("/companies?count=5&seed=1", "/names?count=5&seed=1", "/people?count=0")) {
