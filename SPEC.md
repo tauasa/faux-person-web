@@ -249,7 +249,16 @@ can't do.
 - **Seed history.** The seed box offers the seeds this browser used before,
   newest first: up to 20 each for Names, Companies and People. The script
   keeps them in the browser's `localStorage`. The server never sees the list.
-- **A row's card**, on People and Names. A second after the mouse moves onto a row, the row is
+- **A person's dialog**, on People. A row under the mouse is highlighted, and
+  the pointer shows it can be clicked. Clicking it, or Enter or Space on it
+  (the script makes each row focusable), opens a modal dialog titled with the
+  person's first and last name, with each column the table shows, title and
+  value, two to a line from 760px wide and one below that. **Copy** copies them
+  as `Title: value` lines, one per field, shows "Copied" for a moment and
+  announces it; it shows only where the browser offers clipboard access.
+  **Cancel** and Escape close it. It changes nothing, so it submits nothing.
+  It needs the script; without it, the rows do nothing.
+- **A row's card**, on Names. A second after the mouse moves onto a row, the row is
   outlined and a card shows below it, or above it if there's no room below, or
   over part of it if there's room on neither side. The card has each column's
   title and value, two to a line from 760px wide and one below that, and a
@@ -277,7 +286,9 @@ can't do.
   do nothing.
 - **One employer on the People page.** With `employerSeed` and `employer`, a
   line under the controls says "Everyone works for" the company, with a **Give
-  each their own employer** link to the same people without them. The form
+  each their own employer** link to the same people without them. The line
+  sits on a yellow background, in light and dark, so it's seen; its link takes
+  the line's text color, since the accent blue is too faint on yellow. The form
   keeps both as hidden fields, and every link the page writes keeps them.
 - **Other formats.** Filled buttons that change color on hover, linking to the
   same rows as CSV, pipe, tab-delimited and JSON, each in a zip file, and the
@@ -297,8 +308,9 @@ can't do.
   page it kept, with the older build, for up to a day.
 - **Light and dark** follow the browser's `prefers-color-scheme`.
 
-faux-person-fx shows a record dialog on double-click. Here a row's card does
-that job for mouse users, on hover, and on Companies a click opens a dialog.
+faux-person-fx shows a record dialog on double-click. Here a click does that
+on People and Companies, and on Names a row's card does it for mouse users,
+on hover.
 
 ## Security
 
@@ -449,7 +461,7 @@ instance. These were added; each can be dropped.
 | `ExporterTest` | CSV, pipe, tab and JSON bodies: quoting, line ends, escaping, the header row, no byte-order mark |
 | `CacheTest` | A repeat generates nothing; orders and formats share one generation; the ceilings hold; a restarted store makes the same bytes; one key generates once under concurrency; when every permit is taken a miss is refused and a hit is served; a zip is its own body, made once |
 | `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
-| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Cancel, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it |
+| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Cancel, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Cancel, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
 
 `HttpTest` is their base: it starts the app on a random port and calls it

@@ -125,7 +125,7 @@
     </div>
 
     <!-- The Companies page's dialog: the script fills in the company clicked and opens it. -->
-    <dialog id="company-dialog" class="company-dialog" th:if="${t.hiring()}" th:with="h=${t.hiring()}"
+    <dialog id="company-dialog" class="row-dialog" th:if="${t.hiring()}" th:with="h=${t.hiring()}"
             aria-labelledby="company-dialog-title">
       <h2 id="company-dialog-title">Company</h2>
       <dl id="company-fields"></dl>
@@ -144,6 +144,18 @@
           <button type="button" id="company-cancel">Cancel</button>
         </div>
       </form>
+    </dialog>
+
+    <!-- The People page's dialog: the script fills in the person clicked and opens it. -->
+    <dialog id="person-dialog" class="row-dialog person-dialog" th:if="${view.kind().path() == 'people'}"
+            aria-labelledby="person-dialog-title">
+      <h2 id="person-dialog-title">Person</h2>
+      <dl id="person-fields"></dl>
+      <div class="dialog-buttons">
+        <button type="button" id="person-copy" class="primary" hidden>Copy</button>
+        <button type="button" id="person-cancel">Cancel</button>
+        <span class="sr-only" id="person-copied" role="status"></span>
+      </div>
     </dialog>
 
     <div class="pager">

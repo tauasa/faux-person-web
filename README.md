@@ -38,6 +38,10 @@ The table shows 25 rows per page to start. Click a column header to sort by it, 
 again to reverse it. The page links are above and below the table, on the
 right. **Rows per page** (25, 50, 100, 250) is below it, on the left.
 
+**One person in full.** On **People**, click a row (or tab to it and press
+Enter). A dialog shows every field of that person; **Copy** copies them as
+`Title: value` lines, and **Cancel** closes it.
+
 **People who work for one company.** On **Companies**, click a row (or tab to
 it and press Enter). A dialog shows the company. Pick how many people in
 **Generate** … **People** and press **Generate**, or **Cancel** to close it.
