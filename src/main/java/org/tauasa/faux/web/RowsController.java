@@ -1,6 +1,7 @@
 package org.tauasa.faux.web;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import org.tauasa.faux.model.Person;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -103,7 +106,9 @@ public class RowsController {
         }
 
         List<?> sorted = store.sorted(key);
-        PageView view = page(request, seed, sorted);
+        // A company's position among its seed's companies, for the row card's link to its people.
+        List<?> generated = kind == Kind.COMPANIES ? store.rows(key.rows()) : null;
+        PageView view = page(request, seed, sorted, generated);
         headers.forEach((name, values) -> values.forEach(v -> response.addHeader(name, v)));
         return new ModelAndView("rows", Map.of("view", view));
     }
@@ -113,14 +118,19 @@ public class RowsController {
         RowsKey rows = key.rows();
         String common = String.join("|", rows.kind().path(), String.valueOf(rows.count()),
                 String.valueOf(rows.seed()), String.valueOf(rows.region()), String.valueOf(rows.real()),
-                key.sort(), String.valueOf(key.descending()), request.format().param());
+                key.sort(), String.valueOf(key.descending()), request.format().param(),
+                String.valueOf(rows.employer()));
         if (request.format() == Format.HTML) {
             return common + "|" + request.page() + "|" + request.size();
         }
         return request.zip() ? common + "|zip" : common;
     }
 
-    private PageView page(RowsRequest request, long seed, List<?> sorted) {
+    /**
+     * @param generated the companies in the order generated, to give each row its
+     *                  position, or {@code null} for any other kind
+     */
+    private PageView page(RowsRequest request, long seed, List<?> sorted, List<?> generated) {
         Kind kind = request.kind();
         Links links = new Links(request, seed);
         int total = sorted.size();
@@ -144,9 +154,18 @@ public class RowsController {
                     arrow, ariaSort, Kind.ownScript(column)));
         }
 
-        List<List<String>> cells = new ArrayList<>(to - from);
+        // Equal companies are the same company, so the first one's position names both.
+        Map<Object, Integer> positions = new HashMap<>();
+        if (generated != null) {
+            for (int i = 0; i < generated.size(); i++) {
+                positions.putIfAbsent(generated.get(i), i + 1);
+            }
+        }
+        List<PageView.Row> cells = new ArrayList<>(to - from);
         for (Object row : sorted.subList(from, to)) {
-            cells.add(columns.stream().map(c -> String.valueOf(c.valueOf(row))).toList());
+            Integer position = positions.get(row);
+            cells.add(new PageView.Row(columns.stream().map(c -> String.valueOf(c.valueOf(row))).toList(),
+                    position == null ? null : String.valueOf(position)));
         }
 
         List<PageView.PageLink> pageLinks = new ArrayList<>();
@@ -163,12 +182,23 @@ public class RowsController {
                         s == size))
                 .toList();
 
+        PageView.Hiring hiring = generated == null ? null
+                : new PageView.Hiring(String.valueOf(seed), String.valueOf(request.real()),
+                        PageView.hiringCounts(properties.maxCount()));
         PageView.Table table = new PageView.Table(headers, cells, total == 0 ? 0 : from + 1, to, total, page, pages,
-                pageLinks, sizeLinks);
+                pageLinks, sizeLinks, hiring);
 
+        PageView.Workplace workplace = null;
+        if (request.employer() != null && !sorted.isEmpty()) {
+            Employer employer = request.employer();
+            String name = ((Person) sorted.get(0)).employer().name();
+            workplace = new PageView.Workplace(String.valueOf(employer.seed()), String.valueOf(employer.position()),
+                    name, links.anyEmployer());
+        }
         PageView.Form form = new PageView.Form(kind.path(), request.count(), properties.maxCount(),
                 String.valueOf(seed), kind.usesRegion(), PageView.regions(request.region()), kind.usesReal(),
-                request.real(), PageView.formats(Format.HTML), sortKey, request.descending() ? "desc" : "asc", size);
+                request.real(), PageView.formats(Format.HTML), sortKey, request.descending() ? "desc" : "asc", size,
+                workplace);
 
         List<PageView.Download> downloads = new ArrayList<>();
         for (Format format : Format.values()) {

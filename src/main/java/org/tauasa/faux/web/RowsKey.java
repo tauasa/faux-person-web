@@ -13,9 +13,10 @@ import org.tauasa.faux.model.Region;
  * @param count  how many rows
  * @param seed   the seed, given or chosen
  * @param region one region, or {@code null} for mixed
- * @param real   real employer names and domains
+ * @param real     real employer names and domains
+ * @param employer the one company every person works for, or {@code null} for each their own
  */
-public record RowsKey(Kind kind, int count, long seed, Region region, boolean real) {
+public record RowsKey(Kind kind, int count, long seed, Region region, boolean real, Employer employer) {
 
     public RowsKey {
         Objects.requireNonNull(kind, "kind");
@@ -25,6 +26,14 @@ public record RowsKey(Kind kind, int count, long seed, Region region, boolean re
         if (!kind.usesReal()) {
             real = false;
         }
+        if (!kind.usesEmployer()) {
+            employer = null;
+        }
+    }
+
+    /** Rows whose people each have their own employer. */
+    public RowsKey(Kind kind, int count, long seed, Region region, boolean real) {
+        this(kind, count, seed, region, real, null);
     }
 
     /** The rows key in the order a {@code sort} and {@code dir} give. */

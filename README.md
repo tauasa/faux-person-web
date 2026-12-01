@@ -38,6 +38,13 @@ The table shows 25 rows per page to start. Click a column header to sort by it, 
 again to reverse it. The page links are above and below the table, on the
 right. **Rows per page** (25, 50, 100, 250) is below it, on the left.
 
+**People who work for one company.** On **Companies**, click a row (or tab to
+it and press Enter). A dialog shows the company. Pick how many people in
+**Generate** … **People** and press **Generate**, or **Cancel** to close it.
+The People tab opens with that many people, every one working for that
+company, with emails at its domain. A line above the table names the company; **Give
+each their own employer** shows the same people with their usual employers.
+
 **Getting the same rows again.** After you generate, the seed box shows the
 seed behind the rows on screen. Press **Generate** again and you get the same
 rows; press **Random** first to clear it for new ones. Click the seed box to
@@ -108,9 +115,21 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20&format=csv&seed=-3
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 or more | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | 25 | `html` only |
+| `employerSeed` and `employer` | Together: the seed of a set of companies, and one company's position among them, 1 to 5,000, in the order generated | none: each person has their own employer | people |
 
 A parameter that doesn't apply is ignored, so `region` does nothing on
 `/companies`.
+
+**Everyone at one company.** `employerSeed=11&employer=3` is the third company
+that `/companies?seed=11` generates, with `real` saying whether it's the real
+or the `[faux]` one. Every person keeps their name, address and the rest, and
+works there, with an email at its domain. The dialog on the Companies page
+writes these for you.
+
+```bash
+# 50 people who all work for the third company seed 11 gives, with its real name
+curl 'https://apps.tauasa.org/faux-person-web/people?count=50&employerSeed=11&employer=3&real=true&format=csv'
+```
 
 **The paths and their columns.** The column keys are the `sort` values and
 the JSON keys.

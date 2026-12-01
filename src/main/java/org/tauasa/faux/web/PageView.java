@@ -28,11 +28,24 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     }
 
     /**
-     * @param seed the seed behind the rows on screen, or empty
+     * @param seed      the seed behind the rows on screen, or empty
+     * @param workplace the one company everyone on the page works for, or {@code null}
      */
     public record Form(String action, int count, int maxCount, String seed, boolean usesRegion,
             List<Option> regions, boolean usesReal, boolean real, List<Option> formats, String sort, String dir,
-            int size) {
+            int size, Workplace workplace) {
+    }
+
+    /**
+     * The company every person on a People page works for, kept by the form so
+     * Generate makes more people for it.
+     *
+     * @param seed     the {@code employerSeed} parameter
+     * @param position the {@code employer} parameter
+     * @param name     the company's name, as its rows show it
+     * @param clearHref the same people, each with their own employer
+     */
+    public record Workplace(String seed, String position, String name, String clearHref) {
     }
 
     /**
@@ -50,9 +63,41 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     /**
      * @param pageLinks First, Previous, Next, Last: those that lead somewhere
      * @param sizeLinks one per page size: its link as {@code value}, the size as {@code label}
+     * @param hiring    on the Companies page, what a row's card needs to make people
+     *                  who work for it; {@code null} elsewhere
      */
-    public record Table(List<Header> headers, List<List<String>> rows, int from, int to, int total, int page,
-            int pages, List<PageLink> pageLinks, List<Option> sizeLinks) {
+    public record Table(List<Header> headers, List<Row> rows, int from, int to, int total, int page,
+            int pages, List<PageLink> pageLinks, List<Option> sizeLinks, Hiring hiring) {
+    }
+
+    /**
+     * @param cells    the row's values, one per header
+     * @param employer a company's position among its seed's companies, or {@code null}
+     */
+    public record Row(List<String> cells, String employer) {
+    }
+
+    /**
+     * What the Companies page's dialog needs to make people who work for a company.
+     *
+     * @param employerSeed the seed of the companies on the page
+     * @param real         whether they're real companies
+     * @param counts       the dialog's choices of how many people, the first selected
+     */
+    public record Hiring(String employerSeed, String real, List<Option> counts) {
+    }
+
+    /** How many people the dialog offers: those up to the most one request may ask for. */
+    public static final List<Integer> HIRING_COUNTS = List.of(10, 25, 50, 100, 250, 500, 1000, 2500, 5000);
+
+    /** {@link #HIRING_COUNTS} up to {@code maxCount}, or just {@code maxCount} when it's under all of them. */
+    public static List<Option> hiringCounts(int maxCount) {
+        List<Integer> counts = HIRING_COUNTS.stream().filter(c -> c <= maxCount).toList();
+        if (counts.isEmpty()) {
+            counts = List.of(maxCount);
+        }
+        int first = counts.get(0);
+        return counts.stream().map(c -> new Option(String.valueOf(c), String.format("%,d", c), c == first)).toList();
     }
 
     public record Download(String label, String href) {
@@ -81,7 +126,7 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     public static PageView error(Kind kind, FauxWebProperties properties, String message) {
         Form form = new Form(kind.path(), properties.defaultCount(), properties.maxCount(), "", kind.usesRegion(),
                 regions(null), kind.usesReal(), false, formats(Format.HTML), kind.defaultSort().key(), "asc",
-                properties.defaultSize());
+                properties.defaultSize(), null);
         return new PageView(kind, tabs(kind), form, null, List.of(), null, message);
     }
 }

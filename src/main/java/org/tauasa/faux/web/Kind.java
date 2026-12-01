@@ -45,7 +45,13 @@ public enum Kind {
         List<?> generate(RowsKey key) {
             PersonGenerator.Builder builder = PersonGenerator.builder()
                     .region(key.region()).realCompanies(key.real()).seed(key.seed()).clock(REFERENCE_CLOCK);
-            return builder.build().next(key.count());
+            List<Person> people = builder.build().next(key.count());
+            return key.employer() == null ? people : key.employer().hire(people, key.real());
+        }
+
+        @Override
+        public boolean usesEmployer() {
+            return true;
         }
     },
 
@@ -128,6 +134,11 @@ public enum Kind {
     /** Whether the real-companies parameter applies. */
     public boolean usesReal() {
         return usesReal;
+    }
+
+    /** Whether the employer parameters apply: one company for everyone. */
+    public boolean usesEmployer() {
+        return false;
     }
 
     /** The columns, in the order shown. */
