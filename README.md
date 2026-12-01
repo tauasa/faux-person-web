@@ -3,10 +3,11 @@
 A web app that generates random names, companies and people with
 [faux-person](https://github.com/tauasa/faux-person), in your browser or from
 cURL. It's the web counterpart of the
-[faux-person-fx](https://github.com/tauasa/faux-person-fx) desktop app: the
-same three kinds, the same controls, the same columns.
+[faux-person-fx](https://github.com/tauasa/faux-person-fx) desktop app: the same three kinds, the same controls, the same columns.
 
-**https://apps.tauasa.org/faux-person-web**
+**Try it here: https://apps.tauasa.org/faux-person-web**
+
+![Screenshot](screenshot.png)
 
 - **The same inputs give the same output.** Give a seed and you get the same
   rows every time, byte for byte, on any day, for as long as the same release
@@ -37,6 +38,10 @@ same three kinds, the same controls, the same columns.
 The table shows 25 rows per page to start. Click a column header to sort by it, and
 again to reverse it. The page links are above and below the table, on the
 right. **Rows per page** (25, 50, 100, 250) is below it, on the left.
+
+**About.** Click the version at the bottom right, such as `v0.12.0[20261201-2152]`,
+for the app's version, build and commit, its license, what it's built with, and
+where its data comes from.
 
 **One person in full.** On **People**, click a row (or tab to it and press
 Enter). A dialog shows every field of that person; **Copy** copies them as

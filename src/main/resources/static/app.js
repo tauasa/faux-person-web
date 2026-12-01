@@ -2,7 +2,8 @@
 // plain form can't do: the Random button, the seed history, the Copy buttons, a Zip
 // checkbox that's off for HTML, where it does nothing, a row's card on hover on
 // Names, and a dialog for the row clicked on People (to copy the person) and on
-// Companies (to make people who work for the company).
+// Companies (to make people who work for the company), and an About dialog
+// from the version under the panel.
 // The seed history stays in this browser (localStorage). The server never sees it.
 (function () {
   "use strict";
@@ -244,6 +245,28 @@
       personDialog.close();
     });
     closeOnBackdrop(personDialog);
+  }
+
+  // About: the version and build under the panel become a button that opens the
+  // About dialog, on the page and its error page. Without the script it stays text.
+  var aboutDialog = document.getElementById("about-dialog");
+  var buildLabel = document.getElementById("build-label");
+  if (aboutDialog && buildLabel && typeof aboutDialog.showModal === "function") {
+    var aboutOpen = document.createElement("button");
+    aboutOpen.type = "button";
+    aboutOpen.id = "about-open";
+    aboutOpen.className = "build-link";
+    aboutOpen.title = "About faux-person-web";
+    aboutOpen.setAttribute("aria-haspopup", "dialog");
+    aboutOpen.textContent = buildLabel.textContent;
+    buildLabel.replaceWith(aboutOpen);
+    aboutOpen.addEventListener("click", function () {
+      aboutDialog.showModal();
+    });
+    document.getElementById("about-close").addEventListener("click", function () {
+      aboutDialog.close();
+    });
+    closeOnBackdrop(aboutDialog);
   }
 
   // Resting the mouse on a row for a second shows it in a card, one field per line,

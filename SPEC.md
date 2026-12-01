@@ -306,6 +306,22 @@ can't do.
   `v<app version>[yyyyMMdd-HHmm]`, with no label, the time Maven built the
   jar, in UTC. Up to 900px wide it goes below the note. A browser may show a
   page it kept, with the older build, for up to a day.
+- **About**, as faux-person-fx's Help > About. The script makes the version
+  and build a button, with a dotted underline, that opens a modal dialog, on
+  the page and its error page. It shows: `faux-person-web`; its version, when
+  it was built, and the commit, linked to it on GitHub for a deployed build
+  and `local` otherwise; what it does, in one line; links to
+  https://github.com/tauasa/faux-person-web, https://github.com/tauasa/faux-person
+  and https://tauasa.org; `MIT License. Copyright (c) 2026 Tauasa Timoteo.`;
+  what the jar is built with and their licenses, as their POMs give them:
+  faux-person (MIT); Spring Boot, Spring Framework, Apache Tomcat, Thymeleaf
+  with AttoParser and unbescape, Jackson, Caffeine, Micrometer, Log4j API,
+  SnakeYAML, Commons Logging, JSpecify and Error Prone annotations (Apache
+  2.0); Logback (EPL 2.0 or LGPL 2.1); SLF4J (MIT); Jakarta Annotations (EPL
+  2.0 or GPL v2 with the Classpath Exception); and the data credit. That list
+  is written in the template: a change to the dependencies has to change it.
+  **Close**, Escape or a click outside closes it. Without the script, the
+  version stays text.
 - **Light and dark** follow the browser's `prefers-color-scheme`.
 
 faux-person-fx shows a record dialog on double-click. Here a click does that
@@ -461,7 +477,8 @@ instance. These were added; each can be dropped.
 | `ExporterTest` | CSV, pipe, tab and JSON bodies: quoting, line ends, escaping, the header row, no byte-order mark |
 | `CacheTest` | A repeat generates nothing; orders and formats share one generation; the ceilings hold; a restarted store makes the same bytes; one key generates once under concurrency; when every permit is taken a miss is refused and a hit is served; a zip is its own body, made once |
 | `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
-| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it |
+| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
+| `BuildInfoTest` | A deployed build links its commit; a local one, or anything that isn't a hex commit, isn't linked; values Maven didn't fill in fall back |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
 
 `HttpTest` is their base: it starts the app on a random port and calls it

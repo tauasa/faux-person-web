@@ -163,6 +163,45 @@ class PageTest extends HttpTest {
         }
     }
 
+    /** As faux-person-fx's Help > About, opened from the version under the panel. */
+    @Test
+    void thePageAndItsErrorPageHaveAnAboutDialog() throws IOException {
+        Matcher pom = Pattern.compile("<artifactId>faux-person-web</artifactId>\\s*<version>([^<]+)</version>")
+                .matcher(Files.readString(Path.of("pom.xml")));
+        assertTrue(pom.find(), "the pom's version");
+        Matcher fauxPerson = Pattern.compile("<faux-person.version>([^<]+)</faux-person.version>")
+                .matcher(Files.readString(Path.of("pom.xml")));
+        assertTrue(fauxPerson.find(), "the pom's faux-person version");
+        for (String path : List.of("/people?count=5&seed=1", "/people?count=0", "/companies?count=5&seed=1")) {
+            String html = get(path).body();
+            assertTrue(html.contains("<span id=\"build-label\">"), path + ": the script turns it into a button");
+            String about = between(html, "<dialog id=\"about-dialog\"", "</dialog>");
+            assertTrue(about.contains("aria-labelledby=\"about-dialog-title\""), path);
+            assertTrue(about.contains("<h2 id=\"about-dialog-title\">faux-person-web</h2>"), path);
+            assertTrue(about.contains("<dd id=\"about-version\">" + pom.group(1) + "</dd>"), path + ": the version");
+            assertTrue(Pattern.compile("<dd id=\"about-built\">\\d{8}-\\d{4} UTC</dd>").matcher(about).find(),
+                    path + ": when it was built");
+            assertTrue(about.contains("<dd id=\"about-commit\">"), path);
+            for (String link : List.of("https://github.com/tauasa/faux-person-web", "https://github.com/tauasa/faux-person",
+                    "https://tauasa.org")) {
+                assertTrue(about.contains("href=\"" + link + "\""), path + ": " + link);
+            }
+            assertTrue(about.contains("MIT License. Copyright (c) 2026 Tauasa Timoteo."), path);
+            String builtWith = between(about, "<p id=\"about-built-with\">", "</p>").replaceAll("<[^>]*>", "")
+                    .replaceAll("\\s+", " ");
+            assertTrue(builtWith.contains("faux-person " + fauxPerson.group(1) + " (MIT"), builtWith);
+            for (String part : List.of("Spring Boot", "Apache Tomcat", "Thymeleaf", "Caffeine", "Apache License 2.0",
+                    "Logback (EPL 2.0 or LGPL 2.1)", "SLF4J (MIT License)", "Jakarta Annotations")) {
+                assertTrue(builtWith.contains(part), part + " in " + builtWith);
+            }
+            String data = between(about, "<p id=\"about-data\">", "</p>").replaceAll("\\s+", " ");
+            assertTrue(data.contains("GeoNames") && data.contains("creativecommons.org/licenses/by/4.0")
+                    && data.contains("one postal code per street") && data.contains("TIGER/Line"), data);
+            assertTrue(about.contains("<button type=\"button\" id=\"about-close\">Close</button>"), path);
+            assertFalse(about.contains("<form"), path + ": it changes nothing");
+        }
+    }
+
     /** Hidden until the script finds it can use the clipboard, so nobody gets a button that does nothing. */
     @Test
     void theCopyIconFollowsTheSeedAndStartsHidden() {
