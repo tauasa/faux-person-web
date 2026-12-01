@@ -310,6 +310,23 @@ class PageTest extends HttpTest {
         assertFalse(plain.contains("Everyone works for") || plain.contains("name=\"employer\""));
     }
 
+    /** The script fills it with the row clicked and opens it; the page writes it, on People alone. */
+    @Test
+    void thePeoplePageHasAPersonDialogWithCopyThenCancel() {
+        String html = get("/people?count=5&seed=1").body();
+        String dialog = between(html, "<dialog id=\"person-dialog\"", "</dialog>");
+        assertTrue(dialog.contains("aria-labelledby=\"person-dialog-title\""), "named by its title");
+        assertTrue(dialog.contains("<dl id=\"person-fields\"></dl>"), "the script fills in the fields");
+        int copy = dialog.indexOf("<button type=\"button\" id=\"person-copy\" class=\"primary\" hidden>Copy</button>");
+        int cancel = dialog.indexOf("<button type=\"button\" id=\"person-cancel\">Cancel</button>");
+        assertTrue(copy >= 0 && copy < cancel, "Copy, hidden until the script finds the clipboard, then Cancel");
+        assertTrue(dialog.contains("id=\"person-copied\" role=\"status\""), "the script announces the copy");
+        assertFalse(dialog.contains("<form"), "it changes nothing, so it submits nothing");
+        for (String path : List.of("/companies?count=5&seed=1", "/names?count=5&seed=1", "/people?count=0")) {
+            assertFalse(get(path).body().contains("person-dialog"), path);
+        }
+    }
+
     @Test
     void theDialogOffersOnlyCountsARequestMayAskFor() {
         assertEquals(List.of("10", "25", "50", "100", "250"),

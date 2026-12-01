@@ -1,7 +1,8 @@
 // faux-person-web's page script. The page works without it; it adds what a
 // plain form can't do: the Random button, the seed history, the Copy buttons, a Zip
-// checkbox that's off for HTML, where it does nothing, a row's card on hover, and
-// on the Companies page a dialog that makes people who work for the company clicked.
+// checkbox that's off for HTML, where it does nothing, a row's card on hover on
+// Names, and a dialog for the row clicked on People (to copy the person) and on
+// Companies (to make people who work for the company).
 // The seed history stays in this browser (localStorage). The server never sees it.
 (function () {
   "use strict";
@@ -132,40 +133,47 @@
     }).join("\n");
   };
 
-  // On the Companies page, clicking a row (or Enter on it) opens the company in a
-  // dialog that makes people who work there: Generate opens the People page with
-  // that company as everyone's employer, and Cancel closes it. The page writes the
-  // dialog; the script fills in the company. The company goes by its seed and
-  // position, never its name.
-  var companyDialog = document.getElementById("company-dialog");
-  if (tbody && companyDialog && typeof companyDialog.showModal === "function") {
-    var dialogTitle = document.getElementById("company-dialog-title");
-    var dialogFields = document.getElementById("company-fields");
-    var dialogEmployer = document.getElementById("company-employer");
-    var openCompany = function (row) {
-      fillFields(dialogFields, row);
-      dialogTitle.textContent = row.cells.length ? row.cells[0].textContent : "Company";
-      dialogEmployer.value = row.getAttribute("data-employer");
-      companyDialog.showModal();
-    };
-    Array.prototype.forEach.call(tbody.querySelectorAll("tr[data-employer]"), function (row) {
+  // On People and Companies, a row under the mouse is highlighted, and clicking it
+  // (or Enter or Space on it) opens it in a dialog the page writes. The script
+  // makes the rows focusable and fills the dialog in. A drag to select text
+  // isn't a click on the row.
+  var clickRows = function (selector, open) {
+    Array.prototype.forEach.call(tbody.querySelectorAll(selector), function (row) {
       row.tabIndex = 0;
       row.setAttribute("aria-haspopup", "dialog");
       row.classList.add("clickable");
     });
     tbody.addEventListener("click", function (e) {
-      var row = e.target.closest("tr[data-employer]");
-      // A drag to select text isn't a click on the company.
+      var row = e.target.closest(selector);
       if (row && !String(window.getSelection ? window.getSelection() : "")) {
-        openCompany(row);
+        open(row);
       }
     });
     tbody.addEventListener("keydown", function (e) {
-      var row = e.target.closest("tr[data-employer]");
+      var row = e.target.closest(selector);
       if (row && e.target === row && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
-        openCompany(row);
+        open(row);
       }
+    });
+  };
+  var canShowModal = function (dialog) {
+    return tbody && dialog && typeof dialog.showModal === "function";
+  };
+
+  // Companies: the dialog makes people who work for the company. Generate opens
+  // the People page with that company as everyone's employer, and Cancel closes
+  // it. The company goes by its seed and position, never its name.
+  var companyDialog = document.getElementById("company-dialog");
+  if (canShowModal(companyDialog)) {
+    var dialogTitle = document.getElementById("company-dialog-title");
+    var dialogFields = document.getElementById("company-fields");
+    var dialogEmployer = document.getElementById("company-employer");
+    clickRows("tr[data-employer]", function (row) {
+      fillFields(dialogFields, row);
+      dialogTitle.textContent = row.cells.length ? row.cells[0].textContent : "Company";
+      dialogEmployer.value = row.getAttribute("data-employer");
+      companyDialog.showModal();
     });
     document.getElementById("company-cancel").addEventListener("click", function () {
       companyDialog.close();
@@ -176,12 +184,53 @@
     });
   }
 
+  // People: the dialog shows the person, with Copy, which copies the fields as
+  // "Title: value" lines, and Cancel, which closes it. Copy shows only where the
+  // browser offers clipboard access.
+  var personDialog = document.getElementById("person-dialog");
+  if (canShowModal(personDialog)) {
+    var personTitle = document.getElementById("person-dialog-title");
+    var personFields = document.getElementById("person-fields");
+    var personCopy = document.getElementById("person-copy");
+    var personCopied = document.getElementById("person-copied");
+    var personText = "", personTimer;
+    var personCopyDone = function (label, status) {
+      personCopy.textContent = label;
+      personCopied.textContent = status;
+      window.clearTimeout(personTimer);
+      personTimer = window.setTimeout(function () {
+        personCopy.textContent = "Copy";
+        personCopied.textContent = "";
+      }, 1500);
+    };
+    personCopy.hidden = !navigator.clipboard;
+    clickRows("tr", function (row) {
+      personText = fillFields(personFields, row);
+      var name = [row.cells[0], row.cells[1]].filter(Boolean).map(function (c) { return c.textContent; });
+      personTitle.textContent = name.join(" ").trim() || "Person";
+      window.clearTimeout(personTimer);
+      personCopy.textContent = "Copy";
+      personCopied.textContent = "";
+      personDialog.showModal();
+    });
+    personCopy.addEventListener("click", function () {
+      navigator.clipboard.writeText(personText).then(function () {
+        personCopyDone("Copied", "Person copied");
+      }, function () {
+        personCopyDone("Copy failed", "Copy failed");
+      });
+    });
+    document.getElementById("person-cancel").addEventListener("click", function () {
+      personDialog.close();
+    });
+  }
+
   // Resting the mouse on a row for a second shows it in a card, one field per line,
-  // with a Copy button. Touch has no hover, so it's mouse only. Not on the
-  // Companies page, where a click opens the company instead.
+  // with a Copy button. Touch has no hover, so it's mouse only. Names only: on
+  // People and Companies a click opens the row instead.
   var HOVER_MS = 1000;
   var LEAVE_MS = 300;
-  if (tbody && !companyDialog) {
+  if (tbody && !companyDialog && !personDialog) {
     var card = document.createElement("div");
     card.className = "row-card";
     card.hidden = true;
