@@ -197,8 +197,47 @@
     place name and one postal code per street; and US Census Bureau TIGER/Line Shapefiles 2024, a work of
     the US Government not subject to copyright in the United States.</span>
 </p>
-<p class="build"><span th:text="${@buildInfo.label()}">v1.2.3[20260131-1745]</span></p>
+<!-- The script turns the label into a button that opens the About dialog; without it, it's text. -->
+<p class="build"><span id="build-label" th:text="${@buildInfo.label()}">v1.2.3[20260131-1745]</span></p>
 </div>
+
+<!-- About, as faux-person-fx's Help > About: the app, its license, what it's built with, and the data's credit. -->
+<dialog id="about-dialog" class="row-dialog about-dialog" aria-labelledby="about-dialog-title" th:with="b=${@buildInfo}">
+  <h2 id="about-dialog-title" th:text="${b.name()}">faux-person-web</h2>
+  <dl id="about-build">
+    <dt>Version</dt><dd id="about-version" th:text="${b.version()}">0.12.0</dd>
+    <dt>Built</dt><dd id="about-built" th:text="${b.buildTime()} + ' UTC'">20260131-1745 UTC</dd>
+    <dt>Commit</dt><dd id="about-commit"><a th:if="${b.commitUrl()}" th:href="${b.commitUrl()}"
+        th:text="${b.shortCommit()}">9543f7b</a><span th:unless="${b.commitUrl()}"
+        th:text="${b.shortCommit()}">local</span></dd>
+  </dl>
+  <p>Generates random names, companies and people with faux-person, for a browser or cURL.</p>
+  <p class="about-links">
+    <a th:href="${b.projectUrl()}"
+       th:text="${b.projectUrl()}">https://github.com/tauasa/faux-person-web</a>
+    <a th:href="${b.fauxPersonUrl()}"
+       th:text="${b.fauxPersonUrl()}">https://github.com/tauasa/faux-person</a>
+    <a th:href="${b.websiteUrl()}"
+       th:text="${b.websiteUrl()}">https://tauasa.org</a>
+  </p>
+  <p id="about-license"><strong th:text="'MIT License. ' + ${b.copyright()} + '.'">MIT
+    License. Copyright (c) 2026 Tauasa Timoteo.</strong></p>
+  <!-- What the jar carries, each with its license, as their POMs give them. Update it when a dependency changes. -->
+  <p id="about-built-with">Built with faux-person <span th:text="${b.fauxPersonVersion()}">0.5.0</span> (MIT
+    License); Spring Boot, Spring Framework, Apache Tomcat, Thymeleaf with AttoParser and unbescape, Jackson,
+    Caffeine, Micrometer, Log4j API, SnakeYAML, Commons Logging, JSpecify and Error Prone annotations (Apache
+    License 2.0); Logback (EPL 2.0 or LGPL 2.1); SLF4J (MIT License); and Jakarta Annotations (EPL 2.0 or GPL v2
+    with the Classpath Exception).</p>
+  <p id="about-data">Name, company and place data comes from faux-person, which built it from Wikidata (CC0 1.0);
+    GeoNames (geonames.org), under the Creative Commons Attribution 4.0 License
+    (creativecommons.org/licenses/by/4.0), with places sampled per state, joined to postal codes and reduced to
+    name, state and one ZIP code, and outside the US reduced to a place name and one postal code per street; and
+    US Census Bureau TIGER/Line Shapefiles 2024, a work of the US Government not subject to copyright in the
+    United States.</p>
+  <div class="dialog-buttons">
+    <button type="button" id="about-close">Close</button>
+  </div>
+</dialog>
 </main>
 
 <footer class="site-footer">

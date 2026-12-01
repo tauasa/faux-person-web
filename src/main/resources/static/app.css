@@ -234,6 +234,12 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-off
 .dialog-buttons { display: flex; gap: 8px; margin-left: auto; }
 /* A person has 18 fields: two to a line where there's room, and the buttons under a rule. */
 .person-dialog { width: min(760px, calc(100vw - 32px)); }
+/* About: the build first, then prose, the links one to a line, and the buttons under a rule. */
+.about-dialog { width: min(560px, calc(100vw - 32px)); font-size: 0.9rem; }
+.about-dialog p { margin: 0 0 10px; }
+.about-dialog #about-built-with, .about-dialog #about-data { color: var(--muted); font-size: 0.85rem; }
+.about-links a { display: block; overflow-wrap: anywhere; }
+.about-dialog .dialog-buttons { justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--card-border); }
 .person-dialog .dialog-buttons { justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--card-border); }
 @media (min-width: 760px) {
   .person-dialog dl { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 16px; }
@@ -321,6 +327,18 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-off
 .note .credit { display: block; margin-top: 4px; }
 /* The note's size, the same as the license line beside it. */
 .note .build { flex-shrink: 0; white-space: nowrap; }
+/* The version, once the script makes it open About: still the note's text, underlined to show it's a link. */
+.build-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.build-link:hover { color: var(--accent); text-decoration-style: solid; }
 
 /* Below this the seed, rows and page links don't fit on one line. */
 @media (max-width: 900px) {
