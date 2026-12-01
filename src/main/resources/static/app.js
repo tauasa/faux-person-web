@@ -160,9 +160,28 @@
   var canShowModal = function (dialog) {
     return tbody && dialog && typeof dialog.showModal === "function";
   };
+  // A click outside a dialog, on its backdrop, closes it. The press must start
+  // outside too, so selecting text inside and letting go outside doesn't.
+  var closeOnBackdrop = function (dialog) {
+    var outside = function (e) {
+      var box = dialog.getBoundingClientRect();
+      return e.target === dialog && (e.clientX < box.left || e.clientX > box.right
+        || e.clientY < box.top || e.clientY > box.bottom);
+    };
+    var pressedOutside = false;
+    dialog.addEventListener("pointerdown", function (e) {
+      pressedOutside = outside(e);
+    });
+    dialog.addEventListener("click", function (e) {
+      if (pressedOutside && outside(e)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    });
+  };
 
   // Companies: the dialog makes people who work for the company. Generate opens
-  // the People page with that company as everyone's employer, and Cancel closes
+  // the People page with that company as everyone's employer, and Close closes
   // it. The company goes by its seed and position, never its name.
   var companyDialog = document.getElementById("company-dialog");
   if (canShowModal(companyDialog)) {
@@ -175,9 +194,10 @@
       dialogEmployer.value = row.getAttribute("data-employer");
       companyDialog.showModal();
     });
-    document.getElementById("company-cancel").addEventListener("click", function () {
+    document.getElementById("company-close").addEventListener("click", function () {
       companyDialog.close();
     });
+    closeOnBackdrop(companyDialog);
     // Generate closes the dialog, and the form goes on to the People page.
     companyDialog.querySelector("form").addEventListener("submit", function () {
       companyDialog.close();
@@ -185,7 +205,7 @@
   }
 
   // People: the dialog shows the person, with Copy, which copies the fields as
-  // "Title: value" lines, and Cancel, which closes it. Copy shows only where the
+  // "Title: value" lines, and Close, which closes it. Copy shows only where the
   // browser offers clipboard access.
   var personDialog = document.getElementById("person-dialog");
   if (canShowModal(personDialog)) {
@@ -220,9 +240,10 @@
         personCopyDone("Copy failed", "Copy failed");
       });
     });
-    document.getElementById("person-cancel").addEventListener("click", function () {
+    document.getElementById("person-close").addEventListener("click", function () {
       personDialog.close();
     });
+    closeOnBackdrop(personDialog);
   }
 
   // Resting the mouse on a row for a second shows it in a card, one field per line,

@@ -40,11 +40,11 @@ right. **Rows per page** (25, 50, 100, 250) is below it, on the left.
 
 **One person in full.** On **People**, click a row (or tab to it and press
 Enter). A dialog shows every field of that person; **Copy** copies them as
-`Title: value` lines, and **Cancel** closes it.
+`Title: value` lines, and **Close**, or a click outside it, closes it.
 
 **People who work for one company.** On **Companies**, click a row (or tab to
 it and press Enter). A dialog shows the company. Pick how many people in
-**Generate** … **People** and press **Generate**, or **Cancel** to close it.
+**Generate** … **People** and press **Generate**, or **Close**, or click outside it, to close it.
 The People tab opens with that many people, every one working for that
 company, with emails at its domain. A line above the table names the company; **Give
 each their own employer** shows the same people with their usual employers.
