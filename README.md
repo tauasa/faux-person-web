@@ -24,8 +24,9 @@ cURL. It's the web counterpart of the
    tabs switch to **Companies** or **Names**.
 2. Set the controls:
    - **Count**: how many rows, 1 to 5,000. 100 to start.
-   - **Region** (names and people): where first and last names come from.
-     **Mixed** draws from all of them.
+   - **Region** (names and people): where first and last names come from,
+     listed by name (**South Korea**, **Israel**, **North Africa**). **Mixed**
+     draws from all of them.
    - **Seed**: leave it blank for new random rows, or type a whole number to
      get the rows that number always gives.
    - **Real companies** (companies and people): real employer names and email
