@@ -266,6 +266,23 @@ class PageTest extends HttpTest {
                 "one per row, and only in that column");
     }
 
+    /** People read the names; links and the cURL command keep the codes. */
+    @Test
+    void regionOptionsShowDescriptionsAndSendCodes() {
+        String html = get("/people?count=5&seed=1&region=ROK").body();
+        String select = between(html, "<select name=\"region\">", "</select>");
+        List<String> options = Pattern.compile("<option value=\"([A-Z]+)\"[^>]*>([^<]+)</option>").matcher(select)
+                .results().map(m -> m.group(1) + "=" + m.group(2)).toList();
+        List<String> expected = new ArrayList<>(List.of("MIXED=Mixed"));
+        for (org.tauasa.faux.model.Region r : org.tauasa.faux.model.Region.values()) {
+            expected.add(r.name() + "=" + r.description());
+        }
+        assertEquals(expected, options, "Mixed, then faux-person's regions in its order");
+        assertTrue(select.contains("<option value=\"ROK\" selected=\"selected\">South Korea</option>"), select);
+        assertTrue(select.contains("<option value=\"HEB\">Israel</option>"), select);
+        assertTrue(html.contains("region=ROK"), "links keep the code");
+    }
+
     @Test
     void regionAndRealCompaniesShowOnlyWhereTheyApply() {
         String names = get("/names?count=5&seed=1").body();

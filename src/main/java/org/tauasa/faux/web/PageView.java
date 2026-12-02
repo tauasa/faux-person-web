@@ -108,12 +108,16 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
         return Arrays.stream(Kind.values()).map(k -> new Tab(k.title(), k.path(), k == active)).toList();
     }
 
-    /** Mixed, then every faux-person region. */
+    /**
+     * Mixed, then every faux-person region, in faux-person's order. Each shows
+     * its description, such as "South Korea", and sends its code, such as
+     * {@code ROK}, so links and the cURL command keep the codes.
+     */
     public static List<Option> regions(Region selected) {
         List<Option> options = new ArrayList<>();
         options.add(new Option(RowsRequest.MIXED, "Mixed", selected == null));
         for (Region region : Region.values()) {
-            options.add(new Option(region.name(), region.name(), region == selected));
+            options.add(new Option(region.name(), region.description(), region == selected));
         }
         return options;
     }
