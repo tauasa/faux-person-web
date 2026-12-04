@@ -40,8 +40,8 @@ The table shows 25 rows per page to start. Click a column header to sort by it, 
 again to reverse it. The page links are above and below the table, on the
 right. **Rows per page** (25, 50, 100, 250) is below it, on the left.
 
-**About.** Click the version at the bottom right, such as `v1.1.0[20261204-0223]`,
-or `v1.2.0-SNAPSHOT[20261204-0244]` on a build of work in progress,
+**About.** Click the version at the bottom right, such as `v1.2.0[20261204-2204]`,
+or `v1.3.0-SNAPSHOT[20261204-2208]` on a build of work in progress,
 for the app's version, build and commit, its license, what it's built with, and
 where its data comes from.
 
