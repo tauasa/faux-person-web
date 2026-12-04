@@ -441,7 +441,9 @@ class PageTest extends HttpTest {
         assertEquals(1, html.split("Give each their own employer").length - 1);
 
         String plain = get("/people?count=5&seed=1").body();
-        assertFalse(plain.contains("Everyone works for") || plain.contains("name=\"employer\""));
+        String plainForm = plain.substring(0, plain.indexOf("<section"));
+        assertFalse(plainForm.contains("Everyone works for") || plainForm.contains("name=\"employer\""),
+                "the page's own form keeps no employer");
     }
 
     /** The script fills it with the row clicked and opens it; the page writes it, on People alone. */
@@ -461,15 +463,29 @@ class PageTest extends HttpTest {
         }
     }
 
-    /** A person's Employer opens this one; the script fills it from that person's employer columns. */
+    /**
+     * A person's Employer opens this one; the script fills it from that person's employer columns
+     * and their place among the page's people, which Generate sends to name the employer.
+     */
     @Test
-    void thePeoplePageHasAnEmployerDialogThatOnlyCloses() {
-        String html = get("/people?count=5&seed=1").body();
+    void thePeoplePageHasAnEmployerDialogThatGeneratesPeopleForThePersonsEmployer() {
+        String html = get("/people?count=5&seed=1&region=ROK&real=true").body();
         String dialog = between(html, "<dialog id=\"employer-dialog\"", "</dialog>");
         assertTrue(dialog.contains("aria-labelledby=\"employer-dialog-title\""), "named by its title");
         assertTrue(dialog.contains("<dl id=\"employer-fields\"></dl>"), "the script fills in the fields");
-        assertTrue(dialog.contains("<button type=\"button\" id=\"employer-close\">Close</button>"));
-        assertFalse(dialog.contains("<form"), "it changes nothing, so it submits nothing");
+        assertTrue(dialog.contains("<form method=\"get\" action=\"people\">"), dialog);
+        for (String input : List.of("name=\"employerSeed\" value=\"1\"", "name=\"employer\" id=\"employer-position\"",
+                "name=\"employerFrom\" value=\"people\"", "name=\"employerRegion\" value=\"ROK\"",
+                "name=\"real\" value=\"true\"")) {
+            assertTrue(dialog.contains(input), input + " in " + dialog);
+        }
+        assertTrue(dialog.contains("<select name=\"count\">"), "how many people");
+        int generate = dialog.indexOf("<button type=\"submit\" class=\"primary\">Generate</button>");
+        int close = dialog.indexOf("<button type=\"button\" id=\"employer-close\">Close</button>");
+        assertTrue(generate >= 0 && generate < close, "Generate, then Close");
+        List<String> places = Pattern.compile("<tr data-person=\"(\\d+)\"").matcher(html).results()
+                .map(m -> m.group(1)).sorted().toList();
+        assertEquals(List.of("1", "2", "3", "4", "5"), places, "each person's place among the people generated");
         for (String column : List.of("Employer", "Employer city", "Employer state", "Employer country",
                 "Employer domain")) {
             assertTrue(html.contains(">" + column + "<"), "the script reads the " + column + " column");
@@ -477,6 +493,38 @@ class PageTest extends HttpTest {
         for (String path : List.of("/companies?count=5&seed=1", "/names?count=5&seed=1", "/people?count=0")) {
             assertFalse(get(path).body().contains("employer-dialog"), path);
         }
+        assertFalse(html.contains("company-dialog"), "the Companies page's dialog stays on Companies");
+    }
+
+    /** Generate from a person's company dialog: new people, all working for that person's employer. */
+    @Test
+    void generatingFromAPersonsEmployerGivesEveryoneThatEmployer() {
+        // The fourth person generated for seed 9 in Mexico, and so the employer the dialog names.
+        org.tauasa.faux.model.Person fourth = (org.tauasa.faux.model.Person) Kind.PEOPLE
+                .generate(new RowsKey(Kind.PEOPLE, 12, 9L, org.tauasa.faux.model.Region.MEX, false)).get(3);
+        String employer = fourth.employer().name();
+        String domain = fourth.employer().domain();
+        String html = get("/people?count=25&seed=3&employerSeed=9&employer=4&employerFrom=people&employerRegion=MEX")
+                .body();
+        assertTrue(html.contains("Everyone works for <strong>" + employer + "</strong>."), employer);
+        List<List<String>> rows = rows(html);
+        assertEquals(25, rows.size());
+        for (List<String> row : rows) {
+            assertTrue(row.contains(employer), row.toString());
+            assertTrue(row.stream().anyMatch(c -> c.endsWith("@" + domain)), "their email moves to " + domain);
+        }
+        // The page keeps the employer, its source and region, and the dialog makes more of the same.
+        assertTrue(html.contains("employerFrom=people&amp;employerRegion=MEX"), "links keep it");
+        String form = html.substring(0, html.indexOf("<section"));
+        assertTrue(form.contains("name=\"employerFrom\" value=\"people\"") && form.contains("name=\"employerRegion\" value=\"MEX\""));
+        String dialog = between(html, "<dialog id=\"employer-dialog\"", "</dialog>");
+        assertTrue(dialog.contains("name=\"employer\" id=\"employer-position\" value=\"4\""), dialog);
+        assertFalse(html.contains("data-person="), "everyone shares the page's employer, so rows carry no place");
+        String clear = get("/people?count=25&seed=3&employerSeed=9&employer=4&employerFrom=people&employerRegion=MEX")
+                .body();
+        Matcher anyEmployer = Pattern.compile("href=\"([^\"]+)\">Give each their own employer").matcher(clear);
+        assertTrue(anyEmployer.find());
+        assertFalse(anyEmployer.group(1).contains("employer"), anyEmployer.group(1));
     }
 
     @Test

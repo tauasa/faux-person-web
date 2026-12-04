@@ -2,6 +2,7 @@ package org.tauasa.faux.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,6 +87,44 @@ class RowsRequestTest {
     void aBadEmployerIsRefusedNamingTheParameter(String k1, String v1, String k2, String v2, String named) {
         BadParameterException e = assertThrows(BadParameterException.class,
                 () -> RowsRequest.parse(Kind.PEOPLE, Map.of(k1, v1, k2, v2), PROPS));
+        assertEquals(named, e.parameter());
+        assertTrue(e.getMessage().startsWith(named + " must be"), e.getMessage());
+    }
+
+    @Test
+    void anEmployerCanBeAPersonsByTheirPeoplesSeedRegionAndPosition() {
+        assertEquals(new Employer(9L, 4, true, org.tauasa.faux.model.Region.MEX), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employerSeed", "9", "employer", "4", "employerFrom", "People", "employerRegion", "mex"),
+                PROPS).employer());
+        assertEquals(new Employer(9L, 4, true, null), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employerSeed", "9", "employer", "4", "employerFrom", "people", "employerRegion", "MIXED"),
+                PROPS).employer(), "mixed people");
+        assertEquals(new Employer(9L, 4, true, null), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employerSeed", "9", "employer", "4", "employerFrom", "people"), PROPS).employer(),
+                "no region is mixed");
+        assertEquals(new Employer(9L, 4), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employerSeed", "9", "employer", "4", "employerFrom", "companies"), PROPS).employer(),
+                "companies is the default");
+        assertNotEquals(new Employer(9L, 4), new Employer(9L, 4, true, null), "a person's employer isn't company 4");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "employerFrom, places, employerSeed, 4, employer, 3, employerFrom",
+            "employerFrom, people, employerRegion, MARS, employer, 3, employerRegion",
+            "employerFrom, companies, employerRegion, ROK, employer, 3, employerRegion",
+            "employerFrom, people, employerRegion, ROK, count, 3, employerFrom"})
+    void aBadEmployerSourceIsRefusedNamingTheParameter(String k1, String v1, String k2, String v2, String k3,
+            String v3, String named) {
+        Map<String, String> params = new java.util.HashMap<>(Map.of(k1, v1, k2, v2, k3, v3));
+        params.putIfAbsent("employerSeed", "4");
+        if (!"count".equals(k3)) {
+            params.putIfAbsent("employer", "3");
+        } else {
+            params.remove("employerSeed");
+        }
+        BadParameterException e = assertThrows(BadParameterException.class,
+                () -> RowsRequest.parse(Kind.PEOPLE, params, PROPS));
         assertEquals(named, e.parameter());
         assertTrue(e.getMessage().startsWith(named + " must be"), e.getMessage());
     }

@@ -42,10 +42,13 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
      *
      * @param seed     the {@code employerSeed} parameter
      * @param position the {@code employer} parameter
+     * @param from     the {@code employerFrom} parameter for a person's employer, or {@code null} for a company
+     * @param region   the {@code employerRegion} parameter for a person's employer, or {@code null}
      * @param name     the company's name, as its rows show it
      * @param clearHref the same people, each with their own employer
      */
-    public record Workplace(String seed, String position, String name, String clearHref) {
+    public record Workplace(String seed, String position, String from, String region, String name,
+            String clearHref) {
     }
 
     /**
@@ -65,8 +68,8 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     /**
      * @param pageLinks First, Previous, Next, Last: those that lead somewhere
      * @param sizeLinks one per page size: its link as {@code value}, the size as {@code label}
-     * @param hiring    on the Companies page, what a row's card needs to make people
-     *                  who work for it; {@code null} elsewhere
+     * @param hiring    on the Companies and People pages, what a company dialog needs to make
+     *                  people who work for the company; {@code null} on Names
      */
     public record Table(List<Header> headers, List<Row> rows, int from, int to, int total, int page,
             int pages, List<PageLink> pageLinks, List<Option> sizeLinks, Hiring hiring) {
@@ -75,18 +78,26 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     /**
      * @param cells    the row's values, one per header
      * @param employer a company's position among its seed's companies, or {@code null}
+     * @param person   a person's position among their seed's people, so the company dialog
+     *                 can name their employer; {@code null} when everyone shares one
      */
-    public record Row(List<String> cells, String employer) {
+    public record Row(List<String> cells, String employer, String person) {
     }
 
     /**
-     * What the Companies page's dialog needs to make people who work for a company.
+     * What a company dialog needs to make people who work for the company: on
+     * Companies, a row's company; on People, a person's employer.
      *
-     * @param employerSeed the seed of the companies on the page
+     * @param employerSeed the seed of the companies, or of the people, on the page
      * @param real         whether they're real companies
      * @param counts       the dialog's choices of how many people, the first selected
+     * @param from         the {@code employerFrom} parameter: {@code companies} or {@code people}
+     * @param region       the {@code employerRegion} parameter for a person's employer, or {@code null}
+     * @param position     the {@code employer} parameter when every row shares one company, or
+     *                     {@code null} when the row clicked gives it
      */
-    public record Hiring(String employerSeed, String real, List<Option> counts) {
+    public record Hiring(String employerSeed, String real, List<Option> counts, String from, String region,
+            String position) {
     }
 
     /** How many people the dialog offers: those up to the most one request may ask for. */

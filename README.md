@@ -48,7 +48,8 @@ where its data comes from.
 Enter). A dialog shows every field of that person; **Copy** copies them as
 `Title: value` lines, and **Close**, or a click outside it, closes it. Click
 the person's **Employer** to see that company instead: its name, city, state,
-country and domain.
+country and domain. Pick how many people and press **Generate** for that many
+new people who all work there.
 
 **People who work for one company.** On **Companies**, click a row (or tab to
 it and press Enter). A dialog shows the company. Pick how many people in
@@ -128,6 +129,7 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20&format=csv&seed=-3
 | `page` | 1 or more | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | 25 | `html` only |
 | `employerSeed` and `employer` | Together: the seed of a set of companies, and one company's position among them, 1 to 5,000, in the order generated | none: each person has their own employer | people |
+| `employerFrom` and `employerRegion` | `employerFrom=people` makes `employerSeed` and `employer` a person's employer: that person's position among the people of that seed and `employerRegion` (`MIXED` or a code) | `companies` | people |
 
 A parameter that doesn't apply is ignored, so `region` does nothing on
 `/companies`.
@@ -136,7 +138,9 @@ A parameter that doesn't apply is ignored, so `region` does nothing on
 that `/companies?seed=11` generates, with `real` saying whether it's the real
 or the `[faux]` one. Every person keeps their name, address and the rest, and
 works there, with an email at its domain. The dialog on the Companies page
-writes these for you.
+writes these for you. So does a person's company dialog on the People page, as
+`employerSeed=5&employer=25&employerFrom=people&employerRegion=MIXED`: the
+employer of the 25th person seed 5 generates.
 
 ```bash
 # 50 people who all work for the third company seed 11 gives, with its real name

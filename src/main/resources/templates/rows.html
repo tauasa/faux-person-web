@@ -78,6 +78,10 @@
     <th:block th:if="${view.form().workplace()}">
       <input type="hidden" name="employerSeed" th:value="${view.form().workplace().seed()}">
       <input type="hidden" name="employer" th:value="${view.form().workplace().position()}">
+      <input type="hidden" name="employerFrom" th:if="${view.form().workplace().from()}"
+             th:value="${view.form().workplace().from()}">
+      <input type="hidden" name="employerRegion" th:if="${view.form().workplace().region()}"
+             th:value="${view.form().workplace().region()}">
     </th:block>
     <button type="submit" class="primary">Generate</button>
   </form>
@@ -117,7 +121,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="row : ${t.rows()}" th:attr="data-employer=${row.employer()}">
+        <tr th:each="row : ${t.rows()}" th:attr="data-employer=${row.employer()},data-person=${row.person()}">
           <td th:each="cell, c : ${row.cells()}" th:text="${cell}"
               th:dir="${t.headers()[c.index].ownScript()} ? 'auto' : null"
               th:classappend="${t.headers()[c.index].centered()} ? 'center'">value</td>
@@ -127,7 +131,8 @@
     </div>
 
     <!-- The Companies page's dialog: the script fills in the company clicked and opens it. -->
-    <dialog id="company-dialog" class="row-dialog" th:if="${t.hiring()}" th:with="h=${t.hiring()}"
+    <dialog id="company-dialog" class="row-dialog" th:if="${t.hiring() != null and view.kind().path() == 'companies'}"
+            th:with="h=${t.hiring()}"
             aria-labelledby="company-dialog-title">
       <h2 id="company-dialog-title">Company</h2>
       <dl id="company-fields"></dl>
@@ -161,14 +166,29 @@
     </dialog>
 
     <!-- The People page's company dialog: the person dialog's Employer opens it, filled from that
-         person's employer columns. -->
+         person's employer columns. Generate makes people who work for that employer: the person's
+         position among this seed's people names it, or the page's own employer when everyone shares one. -->
     <dialog id="employer-dialog" class="row-dialog" th:if="${view.kind().path() == 'people'}"
             aria-labelledby="employer-dialog-title">
       <h2 id="employer-dialog-title">Company</h2>
       <dl id="employer-fields"></dl>
-      <div class="dialog-buttons">
-        <button type="button" id="employer-close">Close</button>
-      </div>
+      <form method="get" action="people" th:if="${t.hiring()}" th:with="h=${t.hiring()}">
+        <input type="hidden" name="employerSeed" th:value="${h.employerSeed()}">
+        <input type="hidden" name="employer" id="employer-position" th:value="${h.position()}">
+        <input type="hidden" name="employerFrom" th:value="${h.from()}">
+        <input type="hidden" name="employerRegion" th:if="${h.region()}" th:value="${h.region()}">
+        <input type="hidden" name="real" th:value="${h.real()}">
+        <label>Generate
+          <select name="count">
+            <option th:each="o : ${h.counts()}" th:value="${o.value()}" th:text="${o.label()}"
+                    th:selected="${o.selected()}">10</option>
+          </select>
+          People</label>
+        <div class="dialog-buttons">
+          <button type="submit" class="primary">Generate</button>
+          <button type="button" id="employer-close">Close</button>
+        </div>
+      </form>
     </dialog>
 
     <div class="pager">
