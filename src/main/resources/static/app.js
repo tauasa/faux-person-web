@@ -225,8 +225,56 @@
       }, 1500);
     };
     personCopy.hidden = !navigator.clipboard;
+
+    // The person's Employer opens their employer in the company dialog, which
+    // shows the same fields as a row on the Companies page, and closes this one.
+    var employerDialog = document.getElementById("employer-dialog");
+    var EMPLOYER_FIELDS = [["Name", "Employer"], ["City", "Employer city"], ["State", "Employer state"],
+      ["Country", "Employer country"], ["Domain", "Employer domain"]];
+    var linkEmployer = function (row) {
+      if (!employerDialog || typeof employerDialog.showModal !== "function") {
+        return;
+      }
+      var at = titles.indexOf("Employer");
+      var dd = at < 0 ? null : personFields.querySelectorAll("dd")[at];
+      if (!dd || !dd.textContent) {
+        return;
+      }
+      var link = document.createElement("button");
+      link.type = "button";
+      link.className = "link-button";
+      link.setAttribute("aria-haspopup", "dialog");
+      link.title = "Show this company";
+      link.textContent = dd.textContent;
+      dd.textContent = "";
+      dd.appendChild(link);
+      link.addEventListener("click", function () {
+        var fields = document.getElementById("employer-fields");
+        fields.textContent = "";
+        EMPLOYER_FIELDS.forEach(function (pair) {
+          var i = titles.indexOf(pair[1]);
+          var dt = document.createElement("dt");
+          var value = document.createElement("dd");
+          dt.textContent = pair[0];
+          value.textContent = i < 0 || !row.cells[i] ? "" : row.cells[i].textContent;
+          fields.appendChild(dt);
+          fields.appendChild(value);
+        });
+        document.getElementById("employer-dialog-title").textContent = link.textContent;
+        personDialog.close();
+        employerDialog.showModal();
+      });
+    };
+    if (employerDialog) {
+      document.getElementById("employer-close").addEventListener("click", function () {
+        employerDialog.close();
+      });
+      closeOnBackdrop(employerDialog);
+    }
+
     clickRows("tr", function (row) {
       personText = fillFields(personFields, row);
+      linkEmployer(row);
       var name = [row.cells[0], row.cells[1]].filter(Boolean).map(function (c) { return c.textContent; });
       personTitle.textContent = name.join(" ").trim() || "Person";
       window.clearTimeout(personTimer);

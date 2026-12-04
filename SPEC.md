@@ -261,6 +261,16 @@ can't do.
   announces it; it shows only where the browser offers clipboard access.
   **Close**, Escape or a click outside the dialog closes it. It changes nothing, so it submits nothing.
   It needs the script; without it, the rows do nothing.
+- **The person's employer**, from the person's dialog. The Employer value is a
+  button that looks like a link (`link-button`: the accent color, underlined),
+  so a click, or Enter or Space on it, works. It closes the person's dialog and
+  opens a company dialog titled with the employer's name, with the same fields
+  as a row on Companies (Name, City, State, Country, Domain), taken from the
+  person's Employer columns. It has only **Close**: the People page's own
+  Generate already makes more people for a workplace, and a person's employer
+  otherwise has no seed and position to make people for. **Close**, Escape or a
+  click outside closes it. Copy in the person's dialog still copies the
+  employer's name as text.
 - **A row's card**, on Names. A second after the mouse moves onto a row, the row is
   outlined and a card shows below it, or above it if there's no room below, or
   over part of it if there's room on neither side. The card has each column's

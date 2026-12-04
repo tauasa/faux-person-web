@@ -158,6 +158,17 @@
       </div>
     </dialog>
 
+    <!-- The People page's company dialog: the person dialog's Employer opens it, filled from that
+         person's employer columns. -->
+    <dialog id="employer-dialog" class="row-dialog" th:if="${view.kind().path() == 'people'}"
+            aria-labelledby="employer-dialog-title">
+      <h2 id="employer-dialog-title">Company</h2>
+      <dl id="employer-fields"></dl>
+      <div class="dialog-buttons">
+        <button type="button" id="employer-close">Close</button>
+      </div>
+    </dialog>
+
     <div class="pager">
       <nav class="sizes" aria-label="Rows per page">Rows per page:
         <a th:each="s : ${t.sizeLinks()}" th:href="${s.value()}" th:text="${s.label()}"

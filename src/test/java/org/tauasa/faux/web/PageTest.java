@@ -383,6 +383,24 @@ class PageTest extends HttpTest {
         }
     }
 
+    /** A person's Employer opens this one; the script fills it from that person's employer columns. */
+    @Test
+    void thePeoplePageHasAnEmployerDialogThatOnlyCloses() {
+        String html = get("/people?count=5&seed=1").body();
+        String dialog = between(html, "<dialog id=\"employer-dialog\"", "</dialog>");
+        assertTrue(dialog.contains("aria-labelledby=\"employer-dialog-title\""), "named by its title");
+        assertTrue(dialog.contains("<dl id=\"employer-fields\"></dl>"), "the script fills in the fields");
+        assertTrue(dialog.contains("<button type=\"button\" id=\"employer-close\">Close</button>"));
+        assertFalse(dialog.contains("<form"), "it changes nothing, so it submits nothing");
+        for (String column : List.of("Employer", "Employer city", "Employer state", "Employer country",
+                "Employer domain")) {
+            assertTrue(html.contains(">" + column + "<"), "the script reads the " + column + " column");
+        }
+        for (String path : List.of("/companies?count=5&seed=1", "/names?count=5&seed=1", "/people?count=0")) {
+            assertFalse(get(path).body().contains("employer-dialog"), path);
+        }
+    }
+
     @Test
     void theDialogOffersOnlyCountsARequestMayAskFor() {
         assertEquals(List.of("10", "25", "50", "100", "250"),

@@ -46,7 +46,9 @@ where its data comes from.
 
 **One person in full.** On **People**, click a row (or tab to it and press
 Enter). A dialog shows every field of that person; **Copy** copies them as
-`Title: value` lines, and **Close**, or a click outside it, closes it.
+`Title: value` lines, and **Close**, or a click outside it, closes it. Click
+the person's **Employer** to see that company instead: its name, city, state,
+country and domain.
 
 **People who work for one company.** On **Companies**, click a row (or tab to
 it and press Enter). A dialog shows the company. Pick how many people in
