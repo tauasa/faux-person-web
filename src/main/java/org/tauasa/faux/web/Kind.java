@@ -19,16 +19,25 @@ import org.tauasa.faux.model.Person;
  * and how faux-person makes its rows.
  */
 public enum Kind {
-    // faux-person-fx's people columns, less Age: an age changes with the date,
-    // and the same seed must give the same output on any day.
+    // faux-person-fx's people columns. Age is on the page only: an age changes
+    // with the date, and a seed's downloads must be the same on any day.
     PEOPLE("people", "People", true, true, "lastName", List.of(
             Column.of(Person.class, "First name", Person::firstName),
             Column.of(Person.class, "Last name", Person::lastName),
             Column.of(Person.class, "Native name", p -> nativeName(p.name())),
             // Enums show and sort by name, A to Z, not in declaration order.
             Column.of(Person.class, "Gender", p -> p.gender().name()),
-            Column.of(Person.class, "Region", p -> p.region().name()),
-            Column.of(Person.class, "Date of birth", Person::dateOfBirth),
+            // The page shows a region's description and sorts by it; the downloads keep its code.
+            Column.of(Person.class, "Region", p -> p.region().name())
+                    .shown(Person.class, p -> p.region().description())
+                    .sortedBy(Person.class, p -> p.region().description()),
+            // DOB in the table; the downloads keep "Date of birth", and the key stays dateOfBirth.
+            Column.of(Person.class, "Date of birth", Person::dateOfBirth).tableTitle("DOB"),
+            // Whole years today. It sorts by date of birth, latest first, so the youngest come
+            // first and the order is the same on any day, as a seed's must be.
+            Column.of(Person.class, "Age", p -> -p.dateOfBirth().toEpochDay())
+                    .shown(Person.class, p -> ageOn(p.dateOfBirth(), today()))
+                    .tableOnly(),
             Column.of(Person.class, "Email", Person::email),
             Column.of(Person.class, "Phone", Person::phone),
             Column.of(Person.class, "Street", p -> p.address().street()),
@@ -93,6 +102,26 @@ public enum Kind {
         return n.nativeName().map(NativeName::fullName).orElse("");
     }
 
+    /**
+     * Where today's date comes from, for ages: the system clock in UTC. Tests set
+     * a fixed one, and set it back after.
+     */
+    private static volatile Clock todayClock = Clock.systemUTC();
+
+    /** Today's date in UTC: the date the page's ages are counted to. */
+    public static LocalDate today() {
+        return LocalDate.now(todayClock);
+    }
+
+    static void todayClock(Clock clock) {
+        todayClock = clock;
+    }
+
+    /** Whole years from a date of birth to a date: a birthday on that date counts. */
+    static int ageOn(LocalDate dateOfBirth, LocalDate on) {
+        return java.time.Period.between(dateOfBirth, on).getYears();
+    }
+
     public static final LocalDate REFERENCE_DATE = LocalDate.of(2026, 1, 1);
     static final Clock REFERENCE_CLOCK = Clock.fixed(REFERENCE_DATE.atStartOfDay(ZoneOffset.UTC).toInstant(),
             ZoneOffset.UTC);
@@ -147,9 +176,17 @@ public enum Kind {
     }
 
     /**
+     * The columns the downloads have: every column but those on the page only,
+     * such as Age. A file's layout doesn't depend on the seed or the day.
+     */
+    public List<Column> exportedColumns() {
+        return columns.stream().filter(Column::exported).toList();
+    }
+
+    /**
      * The columns the page's table shows for these rows: all of them, less
-     * Native name when none of the rows has one. Downloads keep every column,
-     * so a file's layout doesn't depend on the seed.
+     * Native name when none of the rows has one. Downloads keep every exported
+     * column, so a file's layout doesn't depend on the seed.
      */
     public List<Column> shownColumns(List<?> rows) {
         return columns.stream()

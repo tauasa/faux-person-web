@@ -106,9 +106,52 @@ class GenerationTest {
     }
 
     @Test
-    void peopleHaveNoAgeColumnBecauseItWouldChangeWithTheDate() {
-        assertEquals(List.of("firstName", "lastName", "nativeName", "gender", "region", "dateOfBirth", "email", "phone",
-                "street", "city", "state", "postalCode", "country", "employer", "employerCity", "employerState",
-                "employerCountry", "employerDomain"), Kind.PEOPLE.columns().stream().map(Column::key).toList());
+    void agesAreOnThePageButNotInTheDownloadsBecauseTheyChangeWithTheDate() {
+        assertEquals(List.of("firstName", "lastName", "nativeName", "gender", "region", "dateOfBirth", "age", "email",
+                "phone", "street", "city", "state", "postalCode", "country", "employer", "employerCity",
+                "employerState", "employerCountry", "employerDomain"),
+                Kind.PEOPLE.columns().stream().map(Column::key).toList());
+        assertEquals(List.of("firstName", "lastName", "nativeName", "gender", "region", "dateOfBirth", "email",
+                "phone", "street", "city", "state", "postalCode", "country", "employer", "employerCity",
+                "employerState", "employerCountry", "employerDomain"),
+                Kind.PEOPLE.exportedColumns().stream().map(Column::key).toList());
+    }
+
+    @Test
+    void anAgeIsWholeYearsCountingABirthdayOnTheDay() {
+        java.time.LocalDate born = java.time.LocalDate.of(1990, 6, 15);
+        assertEquals(35, Kind.ageOn(born, java.time.LocalDate.of(2026, 6, 14)));
+        assertEquals(36, Kind.ageOn(born, java.time.LocalDate.of(2026, 6, 15)));
+        java.time.LocalDate leapling = java.time.LocalDate.of(2000, 2, 29);
+        assertEquals(25, Kind.ageOn(leapling, java.time.LocalDate.of(2026, 2, 28)));
+        assertEquals(26, Kind.ageOn(leapling, java.time.LocalDate.of(2026, 3, 1)));
+    }
+
+    /** Youngest first: by date of birth, latest first, so the order is the same on any day. */
+    @Test
+    void sortingByAgeIsSortingByDateOfBirthTheOtherWay() {
+        RowsKey rows = new RowsKey(Kind.PEOPLE, 200, 7L, null, false);
+        List<?> people = Kind.PEOPLE.generate(rows);
+        Column age = Kind.PEOPLE.column("age").orElseThrow();
+        Column dob = Kind.PEOPLE.column("dateOfBirth").orElseThrow();
+        List<Object> byAge = new java.util.ArrayList<>(people);
+        byAge.sort(age.comparator());
+        for (int i = 1; i < byAge.size(); i++) {
+            assertTrue(dob.comparator().compare(byAge.get(i - 1), byAge.get(i)) >= 0, "latest birth first");
+        }
+    }
+
+    /** The page shows the region's description and sorts by it; the downloads keep the code. */
+    @Test
+    void theRegionShowsItsDescriptionButExportsItsCode() {
+        Column region = Kind.PEOPLE.column("region").orElseThrow();
+        Object person = Kind.PEOPLE.generate(new RowsKey(Kind.PEOPLE, 1, 3L, org.tauasa.faux.model.Region.ROK, false))
+                .get(0);
+        assertEquals("ROK", region.valueOf(person));
+        assertEquals("South Korea", region.shownOf(person));
+        assertEquals("Region", region.tableTitle());
+        Column dob = Kind.PEOPLE.column("dateOfBirth").orElseThrow();
+        assertEquals("DOB", dob.tableTitle());
+        assertEquals("Date of birth", dob.title(), "the downloads' header stays the same");
     }
 }

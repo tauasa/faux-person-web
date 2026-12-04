@@ -25,8 +25,8 @@ cURL. It's the web counterpart of the
 2. Set the controls:
    - **Count**: how many rows, 1 to 5,000. 100 to start.
    - **Region** (names and people): where first and last names come from,
-     listed by name (**South Korea**, **Israel**, **North Africa**). **Mixed**
-     draws from all of them.
+     listed by name in alphabetical order (**Israel**, **North Africa**,
+     **South Korea**), after **Mixed**, which draws from all of them.
    - **Seed**: leave it blank for new random rows, or type a whole number to
      get the rows that number always gives.
    - **Real companies** (companies and people): real employer names and email
@@ -152,11 +152,12 @@ the JSON keys.
 | `/companies` | `name`, `city`, `state`, `domain` |
 | `/people` | `firstName`, `lastName`, `gender`, `region`, `dateOfBirth`, `email`, `phone`, `street`, `city`, `state`, `postalCode`, `country`, `employer`, `employerCity`, `employerState`, `employerDomain` |
 
-People have no age column, unlike faux-person-fx: an age changes with the
-date, and the same seed must give the same output on any day. For the same
-reason, dates of birth are worked out from a fixed date, 2026-01-01, rather
-than today: people are 18 to 90 years old on that date. Work out an age from
-`dateOfBirth`.
+The files have no age column: an age changes with the date, and the same seed
+must give the same file on any day. For the same reason, dates of birth are
+worked out from a fixed date, 2026-01-01, rather than today: people are 18 to
+90 years old on that date. Work out an age from `dateOfBirth`. The page's
+People table does show one: **Age**, in whole years today, after **DOB**. It
+also shows each region by name, where the files keep its code (`ROK`).
 
 **The formats:**
 
@@ -187,7 +188,9 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20000&format=csv'
 
 **Caching.** A response for a request with a seed doesn't change while the same
 release is running, so it carries an `ETag` and `Cache-Control: public,
-max-age=86400, immutable`. Each release has its own ETags. Send the ETag
+max-age=86400, immutable`. The People page is the exception: its ages change
+at midnight UTC, so its ETag changes with the date and it's cached only until
+then. Each release has its own ETags. Send the ETag
 back and an unchanged response is `304 Not Modified`, with no body:
 
 ```bash

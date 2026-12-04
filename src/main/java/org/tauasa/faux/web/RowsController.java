@@ -86,7 +86,7 @@ public class RowsController {
         if (seeded) {
             String etag = ETags.of(properties.version(), inputs(request, key));
             headers.setETag(etag);
-            headers.setCacheControl(FOREVER);
+            headers.setCacheControl(showsAges(request) ? untilMidnight() : FOREVER);
             if (ETags.matches(ifNoneMatch, etag)) {
                 return ResponseEntity.status(HttpStatus.NOT_MODIFIED).headers(headers).build();
             }
@@ -121,9 +121,28 @@ public class RowsController {
                 key.sort(), String.valueOf(key.descending()), request.format().param(),
                 String.valueOf(rows.employer()));
         if (request.format() == Format.HTML) {
-            return common + "|" + request.page() + "|" + request.size();
+            String page = common + "|" + request.page() + "|" + request.size();
+            // The People page counts ages to today, so its bytes change from day to day.
+            return showsAges(request) ? page + "|" + Kind.today() : page;
         }
         return request.zip() ? common + "|zip" : common;
+    }
+
+    /** The People page shows each person's age today; the downloads don't. */
+    private static boolean showsAges(RowsRequest request) {
+        return request.kind() == Kind.PEOPLE && request.format() == Format.HTML;
+    }
+
+    /**
+     * Cached until the next midnight in UTC, when the ages it shows may change,
+     * and not immutable, since tomorrow's page differs. At least a second, so a
+     * page made just before midnight is still cacheable.
+     */
+    private static CacheControl untilMidnight() {
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC);
+        long seconds = java.time.Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.getZone()))
+                .getSeconds();
+        return CacheControl.maxAge(java.time.Duration.ofSeconds(Math.max(1, seconds))).cachePublic();
     }
 
     /**
@@ -150,7 +169,7 @@ public class RowsController {
             boolean nextDescending = sortedHere && !request.descending();
             String arrow = sortedHere ? (request.descending() ? "▼" : "▲") : "";
             String ariaSort = sortedHere ? (request.descending() ? "descending" : "ascending") : "none";
-            headers.add(new PageView.Header(column.title(), links.page(column.key(), nextDescending, 1, size),
+            headers.add(new PageView.Header(column.tableTitle(), links.page(column.key(), nextDescending, 1, size),
                     arrow, ariaSort, Kind.ownScript(column)));
         }
 
@@ -164,7 +183,7 @@ public class RowsController {
         List<PageView.Row> cells = new ArrayList<>(to - from);
         for (Object row : sorted.subList(from, to)) {
             Integer position = positions.get(row);
-            cells.add(new PageView.Row(columns.stream().map(c -> String.valueOf(c.valueOf(row))).toList(),
+            cells.add(new PageView.Row(columns.stream().map(c -> String.valueOf(c.shownOf(row))).toList(),
                     position == null ? null : String.valueOf(position)));
         }
 

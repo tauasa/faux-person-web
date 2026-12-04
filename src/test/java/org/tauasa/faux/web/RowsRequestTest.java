@@ -54,7 +54,7 @@ class RowsRequestTest {
             "region, MARS",
             "real, yes",
             "format, xml",
-            "sort, age", "sort, Age",
+            "sort, dob", "sort, Age", "sort, DOB",
             "dir, up",
             "page, 0", "page, one",
             "size, 30"})

@@ -2,6 +2,7 @@ package org.tauasa.faux.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -246,11 +247,71 @@ class PageTest extends HttpTest {
         }
     }
 
+    /**
+     * The table says DOB, then Age in whole years today, and Region's description;
+     * the downloads keep "Date of birth", no Age, and the Region code.
+     */
+    @Test
+    void peopleShowDobAgeAndRegionDescriptionsWhileDownloadsKeepTheirColumns() {
+        java.time.Clock fixed = java.time.Clock.fixed(java.time.Instant.parse("2026-06-15T12:00:00Z"),
+                java.time.ZoneOffset.UTC);
+        Kind.todayClock(fixed);
+        try {
+            String html = get("/people?count=20&seed=4&region=ROK").body();
+            List<String> heads = Pattern.compile("<th[^>]*>\\s*<a[^>]*><span>([^<]+)</span>").matcher(html)
+                    .results().map(m -> m.group(1)).toList();
+            int dob = heads.indexOf("DOB");
+            assertTrue(dob >= 0 && "Age".equals(heads.get(dob + 1)), "Age right after DOB: " + heads);
+            assertFalse(heads.contains("Date of birth"), heads.toString());
+            int region = heads.indexOf("Region");
+            for (List<String> row : rows(html)) {
+                assertEquals("South Korea", row.get(region));
+                java.time.LocalDate born = java.time.LocalDate.parse(row.get(dob));
+                assertEquals(String.valueOf(java.time.Period.between(born, java.time.LocalDate.of(2026, 6, 15)).getYears()),
+                        row.get(dob + 1), "age on the fixed today");
+            }
+            String csv = get("/people?count=20&seed=4&region=ROK&format=csv").body();
+            String header = csv.substring(0, csv.indexOf("\r\n"));
+            assertTrue(header.contains(",Region,Date of birth,Email,"), header);
+            assertFalse(header.contains("Age") || header.contains("DOB"), header);
+            assertTrue(csv.contains(",ROK,"), "the download keeps the code");
+            String json = get("/people?count=1&seed=4&format=json").body();
+            assertTrue(json.contains("\"dateOfBirth\"") && !json.contains("\"age\""), json);
+        } finally {
+            Kind.todayClock(java.time.Clock.systemUTC());
+        }
+    }
+
+    /** A page's ages are counted to today, so its ETag changes with the date and it's cached until midnight. */
+    @Test
+    void thePeoplePageChangesItsETagEachDayAndCachesOnlyUntilMidnight() {
+        try {
+            Kind.todayClock(java.time.Clock.fixed(java.time.Instant.parse("2026-06-15T12:00:00Z"), java.time.ZoneOffset.UTC));
+            var first = get("/people?count=5&seed=8");
+            Kind.todayClock(java.time.Clock.fixed(java.time.Instant.parse("2026-06-16T12:00:00Z"), java.time.ZoneOffset.UTC));
+            var next = get("/people?count=5&seed=8");
+            assertNotEquals(first.headers().firstValue("ETag").orElseThrow(), next.headers().firstValue("ETag").orElseThrow());
+            String cache = next.headers().firstValue("Cache-Control").orElseThrow();
+            assertFalse(cache.contains("immutable"), cache);
+            long maxAge = Long.parseLong(cache.replaceAll(".*max-age=(\\d+).*", "$1"));
+            assertTrue(maxAge >= 1 && maxAge <= 86_400, cache);
+
+            var csvFirst = get("/people?count=5&seed=8&format=csv");
+            Kind.todayClock(java.time.Clock.fixed(java.time.Instant.parse("2026-06-17T12:00:00Z"), java.time.ZoneOffset.UTC));
+            var csvNext = get("/people?count=5&seed=8&format=csv");
+            assertEquals(csvFirst.headers().firstValue("ETag").orElseThrow(), csvNext.headers().firstValue("ETag").orElseThrow(),
+                    "a download has no ages, so it's the same file on any day");
+            assertTrue(csvNext.headers().firstValue("Cache-Control").orElseThrow().contains("immutable"));
+        } finally {
+            Kind.todayClock(java.time.Clock.systemUTC());
+        }
+    }
+
     @Test
     void nativeNameIsLeftOffThePageWhenNoRowHasOne() {
         String html = get("/people?count=30&seed=3&region=WESTERN").body();
         assertFalse(html.contains(">Native name<"), "Western names have no native script");
-        assertEquals(17, rows(html).get(0).size(), "every column but Native name");
+        assertEquals(18, rows(html).get(0).size(), "every column but Native name, Age included");
         String csv = get("/people?count=30&seed=3&region=WESTERN&format=csv").body();
         assertTrue(csv.startsWith("First name,Last name,Native name,"), "downloads keep every column");
     }
@@ -273,11 +334,13 @@ class PageTest extends HttpTest {
         String select = between(html, "<select name=\"region\">", "</select>");
         List<String> options = Pattern.compile("<option value=\"([A-Z]+)\"[^>]*>([^<]+)</option>").matcher(select)
                 .results().map(m -> m.group(1) + "=" + m.group(2)).toList();
-        List<String> expected = new ArrayList<>(List.of("MIXED=Mixed"));
-        for (org.tauasa.faux.model.Region r : org.tauasa.faux.model.Region.values()) {
-            expected.add(r.name() + "=" + r.description());
-        }
-        assertEquals(expected, options, "Mixed, then faux-person's regions in its order");
+        assertEquals(List.of("MIXED=Mixed", "ASIA=Asia", "BRA=Brazil", "CAF=Central Africa", "FIN=Finland",
+                "FRA=France", "GRC=Greece", "IRN=Iran", "HEB=Israel", "JPN=Japan", "MEX=Mexico", "NAF=North Africa",
+                "NOR=Norway", "PSE=Palestine", "PHL=Philippines", "PRT=Portugal", "RUS=Russia/CCCP",
+                "SAF=Southern Africa", "ROK=South Korea", "ESP=Spain", "SWE=Sweden", "THA=Thailand",
+                "GBR=United Kingdom", "VNM=Vietnam", "WESTERN=Western"), options,
+                "Mixed first, then every region in alphabetical order of its description");
+        assertEquals(org.tauasa.faux.model.Region.values().length + 1, options.size(), "every region, once");
         assertTrue(select.contains("<option value=\"ROK\" selected=\"selected\">South Korea</option>"), select);
         assertTrue(select.contains("<option value=\"HEB\">Israel</option>"), select);
         assertTrue(html.contains("region=ROK"), "links keep the code");
