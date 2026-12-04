@@ -109,16 +109,19 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     }
 
     /**
-     * Mixed, then every faux-person region, in faux-person's order. Each shows
+     * Mixed, then every faux-person region in alphabetical order of its
+     * description. Only the list is sorted: faux-person's own order, which
+     * decides who a seed generates, doesn't change. Each shows
      * its description, such as "South Korea", and sends its code, such as
      * {@code ROK}, so links and the cURL command keep the codes.
      */
     public static List<Option> regions(Region selected) {
         List<Option> options = new ArrayList<>();
         options.add(new Option(RowsRequest.MIXED, "Mixed", selected == null));
-        for (Region region : Region.values()) {
-            options.add(new Option(region.name(), region.description(), region == selected));
-        }
+        java.text.Collator alphabetical = java.text.Collator.getInstance(java.util.Locale.ENGLISH);
+        Arrays.stream(Region.values())
+                .sorted(java.util.Comparator.comparing(Region::description, alphabetical))
+                .forEach(region -> options.add(new Option(region.name(), region.description(), region == selected)));
         return options;
     }
 

@@ -33,7 +33,7 @@ Generation is faux-person's. The app adds no fields of its own.
 |---|---|---|---|
 | Names | `/names` | First name, Last name, Native name | Last name |
 | Companies | `/companies` | Name, City, State, Country, Domain | Name |
-| People | `/people` | First name, Last name, Native name, Gender, Region, Date of birth, Email, Phone, Street, City, State, Postal code, Country, Employer, Employer city, Employer state, Employer country, Employer domain | Last name |
+| People | `/people` | First name, Last name, Native name, Gender, Region, DOB, Age, Email, Phone, Street, City, State, Postal code, Country, Employer, Employer city, Employer state, Employer country, Employer domain | Last name |
 
 Each column has a key, its title in camelCase (`dateOfBirth`,
 `employerDomain`). The key names it in the `sort` parameter and in JSON.
@@ -67,9 +67,15 @@ faux-person a fixed clock, **2026-01-01**, and every person's date of birth
 is worked out from that date, whatever day it is. `GenerationTest` checks the
 app's people are those of the reference date and not of another date.
 
-For the same reason **there is no Age column**, unlike faux-person-fx: an age
-changes with the date. Date of birth is there, and any age can be worked out
-from it.
+**Age is on the page only.** The People table shows each person's age in whole
+years on today's date in UTC, after DOB, and sorts it by date of birth, latest
+first, so a seed's order is the same on any day. The downloads leave Age out,
+so a seed's files are the same on any day. The table also heads the date of
+birth **DOB** and shows a region by its description, such as `South Korea`,
+sorting by it; the downloads keep `Date of birth` (key `dateOfBirth`) and the
+region's code, such as `ROK`. `Column` holds each part: the downloads' title,
+key and value, and the table's own title, text, sort value and whether the
+downloads have the column at all.
 
 ### A request
 
@@ -190,7 +196,10 @@ was used.
   holding a copy of every page of every table. It's the only per-request work
   left, and it does no generating.
 - **HTTP caching.** Every response for a request that names its seed has a
-  strong `ETag` and `Cache-Control: public, max-age=86400, immutable`. The
+  strong `ETag` and `Cache-Control: public, max-age=86400, immutable`, except
+  the People page: its ages are counted to today, so its ETag also hashes
+  today's date in UTC, and it's cached only until the next midnight in UTC,
+  without `immutable`. A People download has no ages, so it keeps the rule. The
   ETag is a hash of the request's inputs and the release:
   `<app version>+faux-person-<version>+<commit>+<build time>`, the commit set by
   the deploy (`-Dbuild.id`). The build time is there because the page shows it.
@@ -235,8 +244,9 @@ can't do.
 - **Controls**, in faux-person-fx's order: Count, Region (names and people),
   Seed, a **Random** button that clears the seed, Real companies (companies
   and people), Format, Zip file, and **Generate**. Region and Real companies show only
-  where they apply. Region lists Mixed, then faux-person's regions in its
-  order, each by its description from faux-person 0.6.0 (`South Korea`,
+  where they apply. Region lists Mixed, then faux-person's regions in
+  alphabetical order of their descriptions (a sorted list only: faux-person's own
+  order, which decides who a seed generates, is unchanged), each by its description from faux-person 0.6.0 (`South Korea`,
   `Israel`, `North Africa`), while the `region` parameter keeps the codes
   (`ROK`, `HEB`, `NAF`).
 - **The table.** Each header is a link that sorts by that column, then
@@ -261,6 +271,16 @@ can't do.
   announces it; it shows only where the browser offers clipboard access.
   **Close**, Escape or a click outside the dialog closes it. It changes nothing, so it submits nothing.
   It needs the script; without it, the rows do nothing.
+- **The person's employer**, from the person's dialog. The Employer value is a
+  button that looks like a link (`link-button`: the accent color, underlined),
+  so a click, or Enter or Space on it, works. It closes the person's dialog and
+  opens a company dialog titled with the employer's name, with the same fields
+  as a row on Companies (Name, City, State, Country, Domain), taken from the
+  person's Employer columns. It has only **Close**: the People page's own
+  Generate already makes more people for a workplace, and a person's employer
+  otherwise has no seed and position to make people for. **Close**, Escape or a
+  click outside closes it. Copy in the person's dialog still copies the
+  employer's name as text.
 - **A row's card**, on Names. A second after the mouse moves onto a row, the row is
   outlined and a card shows below it, or above it if there's no room below, or
   over part of it if there's room on neither side. The card has each column's
@@ -469,7 +489,7 @@ instance. These were added; each can be dropped.
 | A staging copy at `/faux-person-web-staging` on the same instance | The factory's rule: staging before production, on production's configuration | About 555 MB of the instance's 2 GB, and a public second address |
 | nginx limits (rate and connections) and the app's limit on concurrent misses | A public, unauthenticated service has to cap what one client can make it do | Heavy users see `429` or `503` and retry |
 | HTML pages rendered per request from cached rows | Caching every page of every table would multiply memory for little gain | A template render per page view |
-| No Age column, and a fixed reference date | Output that changed with the date wouldn't be idempotent | Ages are worked out from the date of birth |
+| Ages on the People page only, and a fixed reference date | Downloads that changed with the date wouldn't be idempotent | A People page's ETag and caching follow the date; a download has no Age |
 
 ## Tests, and what each protects
 
@@ -480,7 +500,7 @@ instance. These were added; each can be dropped.
 | `ExporterTest` | CSV, pipe, tab and JSON bodies: quoting, line ends, escaping, the header row, no byte-order mark |
 | `CacheTest` | A repeat generates nothing; orders and formats share one generation; the ceilings hold; a restarted store makes the same bytes; one key generates once under concurrency; when every permit is taken a miss is refused and a hit is served; a zip is its own body, made once |
 | `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
-| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; Region's options show faux-person's descriptions and send its codes; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
+| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; Region's options are Mixed, then descriptions A to Z, and send the codes; People show DOB, Age and Region descriptions while downloads keep their columns; a People page's ETag changes by the day and is cached until midnight; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
 | `BuildInfoTest` | A deployed build links its commit; a local one, or anything that isn't a hex commit, isn't linked; values Maven didn't fill in fall back |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
 
