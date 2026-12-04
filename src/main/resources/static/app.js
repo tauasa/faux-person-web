@@ -261,6 +261,12 @@
           fields.appendChild(value);
         });
         document.getElementById("employer-dialog-title").textContent = link.textContent;
+        // Generate names the employer by this person's place among the page's people. When
+        // everyone shares one employer, the rows carry no place and the page names it instead.
+        var position = document.getElementById("employer-position");
+        if (position && row.hasAttribute("data-person")) {
+          position.value = row.getAttribute("data-person");
+        }
         personDialog.close();
         employerDialog.showModal();
       });
@@ -270,6 +276,13 @@
         employerDialog.close();
       });
       closeOnBackdrop(employerDialog);
+      // Generate closes the dialog, and the form goes on to the People page.
+      var employerForm = employerDialog.querySelector("form");
+      if (employerForm) {
+        employerForm.addEventListener("submit", function () {
+          employerDialog.close();
+        });
+      }
     }
 
     clickRows("tr", function (row) {

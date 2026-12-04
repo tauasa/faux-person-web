@@ -106,8 +106,9 @@ public class RowsController {
         }
 
         List<?> sorted = store.sorted(key);
-        // A company's position among its seed's companies, for the row card's link to its people.
-        List<?> generated = kind == Kind.COMPANIES ? store.rows(key.rows()) : null;
+        // A row's position among its seed's rows, for the company dialog's link to people who work
+        // there: a company's on Companies, and a person's on People, which names their employer.
+        List<?> generated = kind == Kind.COMPANIES || kind == Kind.PEOPLE ? store.rows(key.rows()) : null;
         PageView view = page(request, seed, sorted, generated);
         headers.forEach((name, values) -> values.forEach(v -> response.addHeader(name, v)));
         return new ModelAndView("rows", Map.of("view", view));
@@ -128,6 +129,14 @@ public class RowsController {
         return request.zip() ? common + "|zip" : common;
     }
 
+    /** The {@code employerRegion} parameter for a person's employer, or {@code null} for a company. */
+    private static String regionParam(Employer employer) {
+        if (!employer.fromPeople()) {
+            return null;
+        }
+        return employer.region() == null ? RowsRequest.MIXED : employer.region().name();
+    }
+
     /** The People page shows each person's age today; the downloads don't. */
     private static boolean showsAges(RowsRequest request) {
         return request.kind() == Kind.PEOPLE && request.format() == Format.HTML;
@@ -146,8 +155,8 @@ public class RowsController {
     }
 
     /**
-     * @param generated the companies in the order generated, to give each row its
-     *                  position, or {@code null} for any other kind
+     * @param generated the companies or people in the order generated, to give each row its
+     *                  position, or {@code null} on Names
      */
     private PageView page(RowsRequest request, long seed, List<?> sorted, List<?> generated) {
         Kind kind = request.kind();
@@ -170,12 +179,14 @@ public class RowsController {
             String arrow = sortedHere ? (request.descending() ? "▼" : "▲") : "";
             String ariaSort = sortedHere ? (request.descending() ? "descending" : "ascending") : "none";
             headers.add(new PageView.Header(column.tableTitle(), links.page(column.key(), nextDescending, 1, size),
-                    arrow, ariaSort, Kind.ownScript(column)));
+                    arrow, ariaSort, Kind.ownScript(column), Kind.centered(column)));
         }
 
-        // Equal companies are the same company, so the first one's position names both.
+        // Equal rows are the same company, or people with the same employer, so the first one's
+        // position names both. When everyone shares one employer, the page names it instead.
+        Employer shared = request.employer();
         Map<Object, Integer> positions = new HashMap<>();
-        if (generated != null) {
+        if (generated != null && shared == null) {
             for (int i = 0; i < generated.size(); i++) {
                 positions.putIfAbsent(generated.get(i), i + 1);
             }
@@ -183,8 +194,9 @@ public class RowsController {
         List<PageView.Row> cells = new ArrayList<>(to - from);
         for (Object row : sorted.subList(from, to)) {
             Integer position = positions.get(row);
+            String place = position == null ? null : String.valueOf(position);
             cells.add(new PageView.Row(columns.stream().map(c -> String.valueOf(c.shownOf(row))).toList(),
-                    position == null ? null : String.valueOf(position)));
+                    kind == Kind.COMPANIES ? place : null, kind == Kind.PEOPLE ? place : null));
         }
 
         List<PageView.PageLink> pageLinks = new ArrayList<>();
@@ -201,9 +213,20 @@ public class RowsController {
                         s == size))
                 .toList();
 
-        PageView.Hiring hiring = generated == null ? null
-                : new PageView.Hiring(String.valueOf(seed), String.valueOf(request.real()),
-                        PageView.hiringCounts(properties.maxCount()));
+        PageView.Hiring hiring = null;
+        List<PageView.Option> counts = PageView.hiringCounts(properties.maxCount());
+        String real = String.valueOf(request.real());
+        if (kind == Kind.COMPANIES) {
+            hiring = new PageView.Hiring(String.valueOf(seed), real, counts, Employer.FROM_COMPANIES, null, null);
+        } else if (kind == Kind.PEOPLE && shared != null) {
+            // Everyone works for the same company: the dialog makes more people for it.
+            hiring = new PageView.Hiring(String.valueOf(shared.seed()), real, counts, shared.from(),
+                    regionParam(shared), String.valueOf(shared.position()));
+        } else if (kind == Kind.PEOPLE) {
+            // The person clicked names their employer by their position among this seed's people.
+            hiring = new PageView.Hiring(String.valueOf(seed), real, counts, Employer.FROM_PEOPLE,
+                    request.region() == null ? RowsRequest.MIXED : request.region().name(), null);
+        }
         PageView.Table table = new PageView.Table(headers, cells, total == 0 ? 0 : from + 1, to, total, page, pages,
                 pageLinks, sizeLinks, hiring);
 
@@ -212,7 +235,7 @@ public class RowsController {
             Employer employer = request.employer();
             String name = ((Person) sorted.get(0)).employer().name();
             workplace = new PageView.Workplace(String.valueOf(employer.seed()), String.valueOf(employer.position()),
-                    name, links.anyEmployer());
+                    employer.fromPeople() ? employer.from() : null, regionParam(employer), name, links.anyEmployer());
         }
         PageView.Form form = new PageView.Form(kind.path(), request.count(), properties.maxCount(),
                 String.valueOf(seed), kind.usesRegion(), PageView.regions(request.region()), kind.usesReal(),

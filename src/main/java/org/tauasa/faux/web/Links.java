@@ -32,9 +32,14 @@ public final class Links {
         if (request.kind().usesReal()) {
             params.put("real", String.valueOf(request.real()));
         }
-        if (request.employer() != null) {
-            params.put("employerSeed", String.valueOf(request.employer().seed()));
-            params.put("employer", String.valueOf(request.employer().position()));
+        Employer employer = request.employer();
+        if (employer != null) {
+            params.put("employerSeed", String.valueOf(employer.seed()));
+            params.put("employer", String.valueOf(employer.position()));
+            if (employer.fromPeople()) {
+                params.put("employerFrom", employer.from());
+                params.put("employerRegion", employer.region() == null ? RowsRequest.MIXED : employer.region().name());
+            }
         }
         return params;
     }
@@ -44,6 +49,8 @@ public final class Links {
         Map<String, String> params = rowParams();
         params.remove("employerSeed");
         params.remove("employer");
+        params.remove("employerFrom");
+        params.remove("employerRegion");
         params.put("sort", request.sort().key());
         params.put("dir", request.descending() ? "desc" : "asc");
         params.put("page", "1");

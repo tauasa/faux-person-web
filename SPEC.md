@@ -93,11 +93,18 @@ downloads have the column at all.
 | `size` | 25, 50, 100, 250 | `faux.web.default-size` (25) | `html` only |
 | `employerSeed` | any `long`; only with `employer` | none | people |
 | `employer` | 1 to `faux.web.max-count`; only with `employerSeed` | none: each person has their own employer | people |
+| `employerFrom` | `companies` or `people`; only with `employerSeed` and `employer` | `companies` | people |
+| `employerRegion` | `MIXED` or a region code; only with `employerFrom=people` | `MIXED` | people |
 
 A parameter that doesn't apply to the kind is ignored, as in faux-person-fx.
 
 **One employer.** `employerSeed` and `employer` name one company by where it
-comes from, not by its text: the company at that position, from 1, among the
+comes from, not by its text. With `employerFrom=people`, it's the employer of
+the person at that position, from 1, among the people `employerSeed` generates
+in `employerRegion`, in the order generated: faux-person draws a person's
+employer from companies the app can't name another way, so the person is how
+it's found, and the same seed, region and position always give the same
+person. Otherwise (`employerFrom=companies`, the default) it's the company at that position, from 1, among the
 companies `employerSeed` generates, in the order generated, with `real`
 deciding whether it's the real or the `[faux]` one. A seed's companies come
 out in the same order however many are asked for, so it's the company the
@@ -276,10 +283,15 @@ can't do.
   so a click, or Enter or Space on it, works. It closes the person's dialog and
   opens a company dialog titled with the employer's name, with the same fields
   as a row on Companies (Name, City, State, Country, Domain), taken from the
-  person's Employer columns. It has only **Close**: the People page's own
-  Generate already makes more people for a workplace, and a person's employer
-  otherwise has no seed and position to make people for. **Close**, Escape or a
-  click outside closes it. Copy in the person's dialog still copies the
+  person's Employer columns. Like the Companies page's dialog, it offers
+  "Generate <select> People" with **Generate**, which closes it and opens the
+  People page with that many new people who all work for that employer. Each
+  person row carries its position among the people generated (`data-person`),
+  and the form sends it as `employer`, with `employerSeed` the page's seed,
+  `employerFrom=people`, `employerRegion` the page's region and `real`. When
+  everyone on the page already works for one company, the form sends that
+  company's own parameters instead, so Generate makes more people for it.
+  **Close**, Escape or a click outside closes it. Copy in the person's dialog still copies the
   employer's name as text.
 - **A row's card**, on Names. A second after the mouse moves onto a row, the row is
   outlined and a card shows below it, or above it if there's no room below, or

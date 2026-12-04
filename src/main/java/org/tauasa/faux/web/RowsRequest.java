@@ -54,7 +54,9 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
             size = size(params.get("size"), properties);
         }
         Employer employer = kind.usesEmployer()
-                ? employer(params.get("employerSeed"), params.get("employer"), properties) : null;
+                ? employer(params.get("employerSeed"), params.get("employer"), params.get("employerFrom"),
+                        params.get("employerRegion"), properties)
+                : null;
         return new RowsRequest(kind, count, seed, region, real, format, zip, sort, descending, page, size, employer);
     }
 
@@ -66,13 +68,48 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
 
     /**
      * Both or neither: a company is its companies' seed and its position among
-     * them. A position past the most companies one request can show can't be
-     * on the Companies page, so it's refused before anything is generated.
+     * them, or with {@code employerFrom=people}, the employer of the person at
+     * that position among the people of that seed and {@code employerRegion}.
+     * A position past the most rows one request can show can't be on a page,
+     * so it's refused before anything is generated. {@code employerFrom} and
+     * {@code employerRegion} mean nothing without the other two, so they're
+     * refused alone, and {@code employerRegion} only goes with people.
      */
-    private static Employer employer(String seedValue, String positionValue, FauxWebProperties properties) {
+    private static Employer employer(String seedValue, String positionValue, String fromValue, String regionValue,
+            FauxWebProperties properties) {
+        boolean fromPeople = employerFrom(fromValue);
+        if (!blank(regionValue) && !fromPeople) {
+            throw new BadParameterException("employerRegion", "employerRegion must be given only with employerFrom="
+                    + Employer.FROM_PEOPLE);
+        }
+        Region region;
+        try {
+            region = region(regionValue);
+        } catch (BadParameterException e) {
+            throw new BadParameterException("employerRegion", e.getMessage().replaceFirst("^region", "employerRegion"));
+        }
         if (blank(seedValue) && blank(positionValue)) {
+            if (!blank(fromValue)) {
+                throw new BadParameterException("employerFrom", "employerFrom must be given with employerSeed and employer");
+            }
             return null;
         }
+        Employer company = employer(seedValue, positionValue, properties);
+        return new Employer(company.seed(), company.position(), fromPeople, region);
+    }
+
+    private static boolean employerFrom(String value) {
+        if (blank(value) || value.strip().equalsIgnoreCase(Employer.FROM_COMPANIES)) {
+            return false;
+        }
+        if (value.strip().equalsIgnoreCase(Employer.FROM_PEOPLE)) {
+            return true;
+        }
+        throw new BadParameterException("employerFrom",
+                "employerFrom must be " + Employer.FROM_COMPANIES + " or " + Employer.FROM_PEOPLE);
+    }
+
+    private static Employer employer(String seedValue, String positionValue, FauxWebProperties properties) {
         if (blank(seedValue)) {
             throw new BadParameterException("employerSeed", "employerSeed must be given with employer");
         }
