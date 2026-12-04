@@ -170,7 +170,7 @@ public class RowsController {
             String arrow = sortedHere ? (request.descending() ? "▼" : "▲") : "";
             String ariaSort = sortedHere ? (request.descending() ? "descending" : "ascending") : "none";
             headers.add(new PageView.Header(column.tableTitle(), links.page(column.key(), nextDescending, 1, size),
-                    arrow, ariaSort, Kind.ownScript(column)));
+                    arrow, ariaSort, Kind.ownScript(column), Kind.centered(column)));
         }
 
         // Equal companies are the same company, so the first one's position names both.

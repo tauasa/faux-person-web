@@ -109,7 +109,8 @@
       <table>
         <thead>
         <tr>
-          <th th:each="h : ${t.headers()}" scope="col" th:attr="aria-sort=${h.ariaSort()}">
+          <th th:each="h : ${t.headers()}" scope="col" th:attr="aria-sort=${h.ariaSort()}"
+              th:classappend="${h.centered()} ? 'center'">
             <a th:href="${h.href()}"><span th:text="${h.title()}">Last name</span><span class="arrow"
                 th:if="${!#strings.isEmpty(h.arrow())}" th:text="' ' + ${h.arrow()}"> ▲</span></a>
           </th>
@@ -118,7 +119,8 @@
         <tbody>
         <tr th:each="row : ${t.rows()}" th:attr="data-employer=${row.employer()}">
           <td th:each="cell, c : ${row.cells()}" th:text="${cell}"
-              th:dir="${t.headers()[c.index].ownScript()} ? 'auto' : null">value</td>
+              th:dir="${t.headers()[c.index].ownScript()} ? 'auto' : null"
+              th:classappend="${t.headers()[c.index].centered()} ? 'center'">value</td>
         </tr>
         </tbody>
       </table>

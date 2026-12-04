@@ -201,6 +201,11 @@ public enum Kind {
 
     private static final String NATIVE_NAME = "nativeName";
 
+    /** Whether a column's header and cells are centered in the table: Age, a short number. */
+    public static boolean centered(Column column) {
+        return column.key().equals("age");
+    }
+
     /** The column the table opens sorted by. */
     public Column defaultSort() {
         return column(defaultSort).orElseThrow();

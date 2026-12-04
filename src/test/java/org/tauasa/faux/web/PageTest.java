@@ -282,6 +282,21 @@ class PageTest extends HttpTest {
         }
     }
 
+    /** Age's header and every Age cell are centered; no other column is. */
+    @Test
+    void onlyTheAgeColumnIsCentered() {
+        String html = get("/people?count=20&seed=4").body();
+        List<String> centeredHeaders = Pattern.compile("<th[^>]*class=\"center\"[^>]*>\\s*<a[^>]*><span>([^<]+)</span>")
+                .matcher(html).results().map(m -> m.group(1)).toList();
+        assertEquals(List.of("Age"), centeredHeaders);
+        String body = between(html, "<tbody>", "</tbody>");
+        long centeredCells = Pattern.compile("<td[^>]*class=\"center\"").matcher(body).results().count();
+        assertEquals(rows(html).size(), centeredCells, "one centered cell a row: its age");
+        for (String other : List.of("/companies?count=5&seed=1", "/names?count=5&seed=1")) {
+            assertFalse(get(other).body().contains("class=\"center\""), other);
+        }
+    }
+
     /** A page's ages are counted to today, so its ETag changes with the date and it's cached until midnight. */
     @Test
     void thePeoplePageChangesItsETagEachDayAndCachesOnlyUntilMidnight() {

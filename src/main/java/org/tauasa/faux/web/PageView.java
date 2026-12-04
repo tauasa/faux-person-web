@@ -53,8 +53,10 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
      * @param ownScript the column's cells hold names in their own script, so each
      *                  cell takes its direction from its text: Hebrew, Arabic and
      *                  Persian run right to left
+     * @param centered  the column's header and cells are centered, as Age's are
      */
-    public record Header(String title, String href, String arrow, String ariaSort, boolean ownScript) {
+    public record Header(String title, String href, String arrow, String ariaSort, boolean ownScript,
+            boolean centered) {
     }
 
     public record PageLink(String label, String href) {
