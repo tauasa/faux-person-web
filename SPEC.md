@@ -48,7 +48,12 @@ companies, and a person works for one in their region's countries. From
 faux-person 0.5.0 a person also lives in their employer's country: Country is
 the address's country, and outside the US the person's State is blank, Postal
 code is blank where GeoNames has none near the street, and Street is blank in
-countries with too few streets in Wikidata, such as South Korea. Like any
+countries with too few streets in Wikidata, such as South Korea. faux-person
+0.7.0 has 4,000 US companies in place of 1,500, including every US business
+over $2.4 billion in revenue, so about half of `WESTERN` people now work and
+live in the US, and emails spell out letters such as ø and ł (bjorn, not
+bjrn). Both change what a seed gives: its employers, emails and some
+addresses. Like any
 column, these are in the table, the row's card and every download.
 
 The page's table leaves Native name out when no row in the whole result has
