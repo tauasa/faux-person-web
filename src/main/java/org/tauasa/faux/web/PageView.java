@@ -30,10 +30,12 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     /**
      * @param seed      the seed behind the rows on screen, or empty
      * @param workplace the one company everyone on the page works for, or {@code null}
+     * @param usesName  the page offers the name filter
+     * @param name      the name filter, or empty
      */
     public record Form(String action, int count, int maxCount, String seed, boolean usesRegion,
             List<Option> regions, boolean usesReal, boolean real, List<Option> formats, String sort, String dir,
-            int size, Workplace workplace) {
+            int size, Workplace workplace, boolean usesName, String name) {
     }
 
     /**
@@ -146,7 +148,7 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     public static PageView error(Kind kind, FauxWebProperties properties, String message) {
         Form form = new Form(kind.path(), properties.defaultCount(), properties.maxCount(), "", kind.usesRegion(),
                 regions(null), kind.usesReal(), false, formats(Format.HTML), kind.defaultSort().key(), "asc",
-                properties.defaultSize(), null);
+                properties.defaultSize(), null, kind.filtersByName(), "");
         return new PageView(kind, tabs(kind), form, null, List.of(), null, message);
     }
 }

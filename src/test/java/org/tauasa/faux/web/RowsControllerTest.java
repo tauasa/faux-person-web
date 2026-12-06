@@ -222,6 +222,48 @@ class RowsControllerTest extends HttpTest {
     }
 
     @Test
+    void theNameFilterKeepsOnlyCompaniesWhoseNameStartsWithItInAnyCase() {
+        String[] all = get("/companies?count=500&seed=42&format=csv").body().split("\r\n");
+        String first = all[1].replace("\"", "");
+        String prefix = first.substring(0, 2);
+        String[] filtered = get("/companies?count=500&seed=42&format=csv&name="
+                + prefix.toLowerCase(java.util.Locale.ROOT)).body().split("\r\n");
+        java.util.List<String> expected = java.util.Arrays.stream(all).skip(1)
+                .filter(line -> line.replace("\"", "").regionMatches(true, 0, prefix, 0, prefix.length())).toList();
+        assertEquals(all[0], filtered[0], "the same header");
+        assertEquals(expected, java.util.List.of(filtered).subList(1, filtered.length));
+        assertTrue(expected.size() < all.length - 1, "some companies are left out");
+    }
+
+    @Test
+    void theCompaniesPageOffersTheNameFilterAndItsLinksKeepIt() {
+        String body = get("/companies?count=500&seed=42&name=A").body();
+        assertTrue(body.contains("Name starts with"), body);
+        assertTrue(body.contains("name=\"name\"") && body.contains("value=\"A\""), "the field keeps the filter");
+        assertTrue(body.contains("&amp;name=A&amp;sort=name"), "the sort and page links keep the filter");
+        assertTrue(!get("/people?count=5&seed=42").body().contains("Name starts with"), "only on Companies");
+    }
+
+    @Test
+    void theNameFilterIsIgnoredWhereItDoesNotApply() {
+        assertEquals(get("/names?count=50&seed=3&format=csv").body(),
+                get("/names?count=50&seed=3&format=csv&name=Zz").body());
+    }
+
+    @Test
+    void theETagDependsOnTheNameFilter() {
+        assertNotEquals(header(get("/companies?count=50&seed=3&format=csv"), "ETag"),
+                header(get("/companies?count=50&seed=3&format=csv&name=B"), "ETag"));
+    }
+
+    @Test
+    void aPagePastTheLastFilteredPageIsA400() {
+        HttpResponse<String> r = get("/companies?count=500&seed=42&name=zzzzzz&page=2");
+        assertEquals(400, r.statusCode());
+        assertTrue(r.body().contains("page must be from 1 to 1"), r.body());
+    }
+
+    @Test
     void aPagePastTheLastIsA400() {
         HttpResponse<String> r = get("/names?count=60&seed=1&page=3&size=50");
         assertEquals(400, r.statusCode());

@@ -76,6 +76,11 @@ public enum Kind {
                     .realCompanies(key.real()).seed(key.seed());
             return builder.build().next(key.count());
         }
+
+        @Override
+        public boolean filtersByName() {
+            return true;
+        }
     },
 
     NAMES("names", "Names", true, false, "lastName", List.of(
@@ -167,6 +172,11 @@ public enum Kind {
 
     /** Whether the employer parameters apply: one company for everyone. */
     public boolean usesEmployer() {
+        return false;
+    }
+
+    /** Whether the {@code name} filter applies: only rows whose name starts with it. */
+    public boolean filtersByName() {
         return false;
     }
 

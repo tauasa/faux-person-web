@@ -194,4 +194,25 @@ class RowsRequestTest {
         assertThrows(IllegalArgumentException.class, () -> new FauxWebProperties.Cache(0, 1));
         assertThrows(IllegalArgumentException.class, () -> new FauxWebProperties.Cache(1, 0));
     }
+
+    @Test
+    void theNameFilterIsStrippedAndBlankMeansEveryRow() {
+        assertEquals("Ora", RowsRequest.parse(Kind.COMPANIES, Map.of("name", "  Ora "), PROPS).name());
+        assertNull(RowsRequest.parse(Kind.COMPANIES, Map.of("name", "   "), PROPS).name());
+        assertNull(RowsRequest.parse(Kind.COMPANIES, Map.of(), PROPS).name());
+    }
+
+    @Test
+    void theNameFilterAppliesOnlyToCompanies() {
+        assertNull(RowsRequest.parse(Kind.PEOPLE, Map.of("name", "Ora"), PROPS).name());
+        assertNull(RowsRequest.parse(Kind.NAMES, Map.of("name", "x".repeat(500)), PROPS).name());
+    }
+
+    @Test
+    void aNameFilterLongerThanAnyNameIsRefused() {
+        RowsRequest.parse(Kind.COMPANIES, Map.of("name", "x".repeat(RowsRequest.MAX_NAME)), PROPS);
+        BadParameterException e = assertThrows(BadParameterException.class,
+                () -> RowsRequest.parse(Kind.COMPANIES, Map.of("name", "x".repeat(RowsRequest.MAX_NAME + 1)), PROPS));
+        assertTrue(e.getMessage().contains("name must be at most 100 characters"), e.getMessage());
+    }
 }

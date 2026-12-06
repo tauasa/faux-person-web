@@ -96,6 +96,7 @@ downloads have the column at all.
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 to the last page | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | `faux.web.default-size` (25) | `html` only |
+| `name` | at most 100 characters, stripped; blank means none | none: every row | companies |
 | `employerSeed` | any `long`; only with `employer` | none | people |
 | `employer` | 1 to `faux.web.max-count`; only with `employerSeed` | none: each person has their own employer | people |
 | `employerFrom` | `companies` or `people`; only with `employerSeed` and `employer` | `companies` | people |
@@ -122,10 +123,19 @@ countries while the company has one headquarters. Both parameters are part of
 the rows key and the ETag. Only numbers cross the request, so no text from a
 client reaches a row. One without the other, or a position out of range, is a
 `400`.
+**The name filter.** On Companies, `name` keeps only the companies whose name
+starts with it, compared without regard to case (`ora` keeps `Oracle`). The
+count is how many are generated; the filter then leaves some out, so a page
+can show fewer rows than the count. A company keeps its position among those
+generated, so its dialog still names it for the People page. The filter is part
+of the sorted key and the ETag, and the links and downloads keep it.
+
 A bad value (a count over the limit, a seed that isn't a number, an unknown
-region, sort key or format, a page past the last) is a `400 Bad Request`
-naming the parameter and what it accepts. Every check runs before anything is
-generated: the last page is worked out from the count.
+region, sort key or format, a page past the last, a `name` over 100
+characters) is a `400 Bad Request` naming the parameter and what it accepts.
+Every check runs before anything is generated: the last page is worked out
+from the count. With a name filter the rows left decide the last page, so a
+page past it is refused once they're known.
 
 **The seed.** With a seed, the rows are the ones that seed always gives. With
 none, the app picks one, and every response names it in an `X-Faux-Seed`
@@ -157,8 +167,8 @@ to build a cache miss, the answer is `503` with `Retry-After: 2`.
 | `tsv` | `text/tab-separated-values; charset=utf-8` | The same with a tab and LF line ends |
 | `json` | `application/json` | An array of objects keyed by column key. Strings, and dates as `YYYY-MM-DD` strings |
 
-The non-HTML formats hold every row, sorted by `sort` and `dir`, with no
-paging. Unless zipped, they carry
+The non-HTML formats hold every row the `name` filter keeps, sorted by `sort`
+and `dir`, with no paging. Unless zipped, they carry
 `Content-Disposition: inline; filename="<kind>-<seed>.<ext>"`,
 so a browser that saves one names it usefully. All files are UTF-8 with no
 byte-order mark. Zipped or not, each carries
@@ -186,7 +196,7 @@ was used.
 | Cache | Key | Holds | Weighed by |
 |---|---|---|---|
 | Rows | kind, count, seed, region, real, employer | The generated rows | Row count |
-| Sorted | rows key + sort + dir | The same rows in that order (references, not copies) | Row count |
+| Sorted | rows key + sort + dir + name filter | The rows the filter keeps, in that order (references, not copies) | Row count |
 | Bodies | sorted key + format (not `html`) + zip | The finished body bytes | Bytes |
 
 - **One generation per key.** Concurrent requests for the same key wait on
@@ -255,7 +265,7 @@ can't do.
 - **Tabs** People, Companies, Names, as links, in that order, as faux-person-fx has them.
 - **Controls**, in faux-person-fx's order: Count, Region (names and people),
   Seed, a **Random** button that clears the seed, Real companies (companies
-  and people), Format, Zip file, and **Generate**. Region and Real companies show only
+  and people), Format, Zip file, Name starts with (companies), and **Generate**. Region and Real companies show only
   where they apply. Region lists Mixed, then faux-person's regions in
   alphabetical order of their descriptions (a sorted list only: faux-person's own
   order, which decides who a seed generates, is unchanged), each by its description from faux-person 0.6.0 (`South Korea`,
@@ -392,7 +402,9 @@ the deploy chain, not access.
 **Injection.**
 - Thymeleaf escapes every value on the page, and the exporter escapes JSON
   strings. The values are generated, never taken from the request, except the
-  parameters, which are parsed into numbers and enums before use. Error
+  parameters, which are parsed into numbers and enums before use. The one
+  text parameter, `name`, is at most 100 characters, is only compared with
+  the rows' names, and is shown back only in its own field, escaped. Error
   messages don't repeat what was sent.
 - The two headers built from a request, `Content-Disposition` and
   `X-Faux-Seed`, carry only a parsed `long`.
@@ -513,10 +525,10 @@ instance. These were added; each can be dropped.
 | Test | Protects |
 |---|---|
 | `GenerationTest` | The same key gives equal rows from separate generators; people don't depend on today's date; parameters that don't apply can't split the cache; with an employer, every person works for the company the Companies page shows at that position, real or not, with an email at its domain and everything else unchanged, and the employer splits the people cache only |
-| `RowsRequestTest` | Defaults, the count limit, bad seeds, regions, sort keys, formats, pages and sizes are refused with the parameter named; the employer needs both its parameters and a position in range, and is ignored off the People page; settings that make no sense stop the app; the default rows per page comes from the settings, and must be a size the page offers |
+| `RowsRequestTest` | Defaults, the count limit, bad seeds, regions, sort keys, formats, pages and sizes are refused with the parameter named; the employer needs both its parameters and a position in range, and is ignored off the People page; the name filter is stripped, at most 100 characters, and ignored off Companies; settings that make no sense stop the app; the default rows per page comes from the settings, and must be a size the page offers |
 | `ExporterTest` | CSV, pipe, tab and JSON bodies: quoting, line ends, escaping, the header row, no byte-order mark |
 | `CacheTest` | A repeat generates nothing; orders and formats share one generation; the ceilings hold; a restarted store makes the same bytes; one key generates once under concurrency; when every permit is taken a miss is refused and a hit is served; a zip is its own body, made once |
-| `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
+| `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last, and past the last the name filter leaves; the name filter keeps only names that start with it, in any case, the page offers it on Companies only and its links keep it, it's ignored on Names, and it changes the ETag; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
 | `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; Region's options are Mixed, then descriptions A to Z, and send the codes; People show DOB, Age and Region descriptions while downloads keep their columns; a People page's ETag changes by the day and is cached until midnight; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
 | `BuildInfoTest` | A deployed build links its commit; a local one, or anything that isn't a hex commit, isn't linked; values Maven didn't fill in fall back |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
