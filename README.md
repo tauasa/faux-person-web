@@ -34,6 +34,9 @@ cURL. It's the web counterpart of the
      `.example`, which never delivers mail.
    - **Format**: **HTML** shows the table. **CSV**, **Pipe-delimited**,
      **Tab-delimited** and **JSON** open or download every row as a file.
+   - **Name starts with** (companies): only the companies whose name starts
+     with what you type, in any case, so `ora` keeps Oracle. Left blank, every
+     company shows.
 3. Press **Generate**.
 
 The table shows 25 rows per page to start. Click a column header to sort by it, and
@@ -129,6 +132,7 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20&format=csv&seed=-3
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 or more | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | 25 | `html` only |
+| `name` | up to 100 characters: only rows whose name starts with it, in any case | none: every row | companies |
 | `employerSeed` and `employer` | Together: the seed of a set of companies, and one company's position among them, 1 to 5,000, in the order generated | none: each person has their own employer | people |
 | `employerFrom` and `employerRegion` | `employerFrom=people` makes `employerSeed` and `employer` a person's employer: that person's position among the people of that seed and `employerRegion` (`MIXED` or a code) | `companies` | people |
 
@@ -174,7 +178,8 @@ also shows each region by name, where the files keep its code (`ROK`).
 | `json` | `application/json` | An array of objects, one per row, keyed by column key. Dates are `YYYY-MM-DD` strings |
 | `html` | `text/html` | The page, one page of rows |
 
-Every format but `html` holds all the rows, sorted by `sort` and `dir`. Files
+Every format but `html` holds all the rows, less any the `name` filter leaves
+out, sorted by `sort` and `dir`. Files
 are UTF-8 with no byte-order mark. Each response names a file,
 `<path>-<seed>.<format>`, which a browser uses when it saves one. With
 `zip=true` the response is `application/zip`, named

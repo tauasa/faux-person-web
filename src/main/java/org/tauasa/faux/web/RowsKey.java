@@ -36,8 +36,23 @@ public record RowsKey(Kind kind, int count, long seed, Region region, boolean re
         this(kind, count, seed, region, real, null);
     }
 
-    /** The rows key in the order a {@code sort} and {@code dir} give. */
-    public record Sorted(RowsKey rows, String sort, boolean descending) {
+    /**
+     * The rows key in the order a {@code sort} and {@code dir} give.
+     *
+     * @param name only rows whose name starts with this, any case, or {@code null} for every row
+     */
+    public record Sorted(RowsKey rows, String sort, boolean descending, String name) {
+
+        public Sorted {
+            if (!rows.kind().filtersByName() || (name != null && name.isEmpty())) {
+                name = null;
+            }
+        }
+
+        /** Every row, in that order. */
+        public Sorted(RowsKey rows, String sort, boolean descending) {
+            this(rows, sort, descending, null);
+        }
     }
 
     /**

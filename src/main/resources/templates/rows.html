@@ -83,6 +83,10 @@
       <input type="hidden" name="employerRegion" th:if="${view.form().workplace().region()}"
              th:value="${view.form().workplace().region()}">
     </th:block>
+    <label th:if="${view.form().usesName()}">Name starts with
+      <input type="search" name="name" autocomplete="off" maxlength="100"
+             placeholder="any" th:value="${view.form().name()}">
+    </label>
     <button type="submit" class="primary">Generate</button>
   </form>
 

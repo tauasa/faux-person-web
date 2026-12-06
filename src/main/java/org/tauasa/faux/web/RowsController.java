@@ -106,6 +106,11 @@ public class RowsController {
         }
 
         List<?> sorted = store.sorted(key);
+        // The name filter can leave fewer rows than the count, so the last page is checked again.
+        int shownPages = Math.max(1, (sorted.size() + request.size() - 1) / request.size());
+        if (request.page() > shownPages) {
+            throw new BadParameterException("page", "page must be from 1 to " + shownPages);
+        }
         // A row's position among its seed's rows, for the company dialog's link to people who work
         // there: a company's on Companies, and a person's on People, which names their employer.
         List<?> generated = kind == Kind.COMPANIES || kind == Kind.PEOPLE ? store.rows(key.rows()) : null;
@@ -120,7 +125,7 @@ public class RowsController {
         String common = String.join("|", rows.kind().path(), String.valueOf(rows.count()),
                 String.valueOf(rows.seed()), String.valueOf(rows.region()), String.valueOf(rows.real()),
                 key.sort(), String.valueOf(key.descending()), request.format().param(),
-                String.valueOf(rows.employer()));
+                String.valueOf(rows.employer()), String.valueOf(key.name()));
         if (request.format() == Format.HTML) {
             String page = common + "|" + request.page() + "|" + request.size();
             // The People page counts ages to today, so its bytes change from day to day.
@@ -240,7 +245,7 @@ public class RowsController {
         PageView.Form form = new PageView.Form(kind.path(), request.count(), properties.maxCount(),
                 String.valueOf(seed), kind.usesRegion(), PageView.regions(request.region()), kind.usesReal(),
                 request.real(), PageView.formats(Format.HTML), sortKey, request.descending() ? "desc" : "asc", size,
-                workplace);
+                workplace, kind.filtersByName(), request.name() == null ? "" : request.name());
 
         List<PageView.Download> downloads = new ArrayList<>();
         for (Format format : Format.values()) {

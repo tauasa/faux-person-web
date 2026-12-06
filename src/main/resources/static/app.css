@@ -166,6 +166,7 @@ a { color: var(--accent); }
 .controls label.check:has(:disabled) { color: var(--muted); opacity: 0.6; }
 .controls input[type=number] { width: 8em; }
 .controls input[name=seed] { width: 14em; font-family: var(--mono); }
+.controls input[name=name] { width: 12em; }
 
 input, select, button {
   font: inherit;
@@ -373,7 +374,7 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-off
   .site-header nav { padding: 0 1rem; gap: 1rem; }
   .nav-links { gap: 1rem; }
   .site-footer { flex-wrap: wrap; gap: 1rem; padding: 1.5rem 1rem; }
-  .controls label, .controls input[name=seed] { width: 100%; }
+  .controls label, .controls input[name=seed], .controls input[name=name] { width: 100%; }
   .pager .pages { margin-left: 0; }
 }
 

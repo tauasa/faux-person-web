@@ -25,13 +25,17 @@ import org.tauasa.faux.model.Region;
  * @param page       the page to show, from 1. HTML only
  * @param size       rows per page. HTML only
  * @param employer   the one company every person works for, or {@code null}. People only
+ * @param name       only rows whose name starts with this, any case, or {@code null} for every row.
+ *                   Companies only
  */
 public record RowsRequest(Kind kind, int count, Long seed, Region region, boolean real, Format format,
-        boolean zip, Column sort, boolean descending, int page, int size, Employer employer) {
+        boolean zip, Column sort, boolean descending, int page, int size, Employer employer, String name) {
 
     /** The page sizes the page offers, in order. */
     public static final List<Integer> PAGE_SIZES = List.of(25, 50, 100, 250);
     public static final String MIXED = "MIXED";
+    /** The longest {@code name} filter taken: longer than any company's name. */
+    public static final int MAX_NAME = 100;
 
     /**
      * Reads a request's query parameters.
@@ -57,13 +61,27 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
                 ? employer(params.get("employerSeed"), params.get("employer"), params.get("employerFrom"),
                         params.get("employerRegion"), properties)
                 : null;
-        return new RowsRequest(kind, count, seed, region, real, format, zip, sort, descending, page, size, employer);
+        String name = kind.filtersByName() ? name(params.get("name")) : null;
+        return new RowsRequest(kind, count, seed, region, real, format, zip, sort, descending, page, size, employer,
+                name);
     }
 
     /** The rows key, with the seed given or chosen. */
     public RowsKey.Sorted sortedKey(long chosenSeed) {
         return new RowsKey.Sorted(new RowsKey(kind, count, chosenSeed, region, real, employer), sort.key(),
-                descending);
+                descending, name);
+    }
+
+    /** The name filter, stripped, or {@code null} when blank. */
+    private static String name(String value) {
+        if (blank(value)) {
+            return null;
+        }
+        String name = value.strip();
+        if (name.length() > MAX_NAME) {
+            throw new BadParameterException("name", "name must be at most " + MAX_NAME + " characters");
+        }
+        return name;
     }
 
     /**

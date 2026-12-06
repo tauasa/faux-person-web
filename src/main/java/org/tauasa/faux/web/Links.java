@@ -7,7 +7,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * The query strings a page writes. Each keeps the rows the page shows (count,
- * seed, region, real companies) and changes only what the link is for.
+ * seed, region, real companies, the name filter) and changes only what the link is for.
  * Links are relative to the kind's path, so they work under any context path
  * and behind nginx.
  */
@@ -31,6 +31,9 @@ public final class Links {
         }
         if (request.kind().usesReal()) {
             params.put("real", String.valueOf(request.real()));
+        }
+        if (request.name() != null) {
+            params.put("name", request.name());
         }
         Employer employer = request.employer();
         if (employer != null) {
