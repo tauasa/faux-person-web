@@ -615,4 +615,21 @@ class PageTest extends HttpTest {
         String peopleForm = between(people, "<form class=\"controls\"", "</form>");
         assertTrue(peopleForm.contains("name=\"count\"") && peopleForm.contains(">Generate</button>"), "People generates");
     }
+
+    @Test
+    void aFilterThatMatchesNothingSaysNoMatchesAndShowsNoTableOrDownloads() {
+        HttpResponse<String> r = get("/companies?seed=5&name=zzzzzz");
+        assertEquals(200, r.statusCode());
+        String html = r.body();
+        assertTrue(html.contains("<p class=\"no-matches\" role=\"status\">No Matches</p>"), html);
+        for (String gone : List.of("<table", "class=\"exports\"", "id=\"curl\"", "class=\"pager\"",
+                "id=\"shown-seed\"", "company-dialog")) {
+            assertFalse(html.contains(gone), "hidden: " + gone);
+        }
+        assertTrue(html.contains("value=\"zzzzzz\"") && html.contains(">Filter</button>"),
+                "the controls stay, with the filter, to try again");
+        String some = get("/companies?seed=5&name=a").body();
+        assertFalse(some.contains("No Matches"), "only when nothing matches");
+        assertTrue(some.contains("<table") && some.contains("id=\"curl\""));
+    }
 }

@@ -136,7 +136,9 @@ client reaches a row. A person's employer without its seed, a seed without
 **The name filter.** On Companies, `name` keeps only the companies whose name
 starts with it, compared without regard to case (`ora` keeps `Oracle`). A
 company keeps its position among every company, so its dialog still names it
-for the People page. The filter is part
+for the People page. When nothing matches, the page says "No Matches" in place
+of the table, its page links, the downloads and the cURL command, and keeps the
+controls to try again. The filter is part
 of the sorted key and the ETag, and the links and downloads keep it.
 
 A bad value (a count over the limit, a seed that isn't a number, an unknown

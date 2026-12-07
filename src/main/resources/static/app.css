@@ -180,6 +180,7 @@ button { cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 
 .error { background: var(--error-bg); color: var(--error-fg); padding: 10px 12px; border-radius: 6px; }
+.no-matches { margin: 24px 0; padding: 24px 12px; text-align: center; font-size: 1.1rem; color: var(--muted); }
 
 /* Seed, rows, page links: equal outer columns keep the rows centered over the table. */
 .summary {

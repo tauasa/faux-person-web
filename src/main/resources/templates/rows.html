@@ -98,7 +98,10 @@
 
   <p class="error" role="alert" th:if="${view.error()}" th:text="${view.error()}">count must be ...</p>
 
-  <section th:if="${view.table()}" th:with="t=${view.table()}">
+  <!-- A name filter that matches nothing: no table, no downloads, no cURL, just this. -->
+  <p class="no-matches" role="status" th:if="${view.table() != null and view.table().total() == 0}">No Matches</p>
+
+  <section th:if="${view.table() != null and view.table().total() > 0}" th:with="t=${view.table()}">
     <div class="summary">
       <span class="seed">Seed <code id="shown-seed" th:text="${view.form().seed()}">123</code>
         <button type="button" id="copy-seed" class="icon" hidden aria-label="Copy seed" title="Copy seed">

@@ -44,6 +44,7 @@ cURL. It's the web counterpart of the
 shuffled into a random order, 25 to a page. It has no Count: type the start
 of a name in **Name starts with** and press **Filter** to narrow the list, or
 click a column header to sort it. **Random** then **Filter** shuffles it again.
+When no company matches, the page says **No Matches**.
 
 The table shows 25 rows per page to start. Click a column header to sort by it, and
 again to reverse it. The page links are above and below the table, on the
