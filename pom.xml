@@ -17,7 +17,7 @@
   <packaging>jar</packaging>
 
   <name>faux-person-web</name>
-  <description>A web app that generates random names, companies and people with faux-person, for a browser or cURL.</description>
+  <description>A web app that uses the faux-person library to generate random names and people using a browser or the cURL command.</description>
 
   <properties>
     <java.version>17</java.version>
