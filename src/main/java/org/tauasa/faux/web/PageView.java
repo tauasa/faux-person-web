@@ -34,8 +34,8 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
      * @param name      the name filter, or empty
      * @param usesCount the page asks how many rows, and generates them; without it (Companies) the
      *                  page lists every row and its button filters
-     * @param counts    the Count select's choices on People, the count asked for selected, or
-     *                  {@code null} where Count is a number box (Names)
+     * @param counts    the Count select's choices, the count asked for selected, or {@code null}
+     *                  where the page has no count (Companies)
      */
     public record Form(String action, int count, int maxCount, String seed, boolean usesRegion,
             List<Option> regions, boolean usesReal, boolean real, List<Option> formats, String sort, String dir,
@@ -120,7 +120,7 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     }
 
     /**
-     * The People page's Count choices: the company dialog's ({@link #HIRING_COUNTS} up to
+     * The Count choices on People and Names: the company dialog's ({@link #HIRING_COUNTS} up to
      * {@code maxCount}), with {@code current} selected. A count the list doesn't have, from a
      * link, is added in order, so the page still shows what it was asked for.
      */
@@ -131,9 +131,9 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
         return counts.stream().map(c -> new Option(String.valueOf(c), String.format("%,d", c), c == current)).toList();
     }
 
-    /** The Count choices for a kind: People's, or {@code null} where Count is a number box. */
+    /** The Count choices for a kind, or {@code null} for one with no count (Companies). */
     static List<Option> countOptions(Kind kind, int maxCount, int current) {
-        return kind == Kind.PEOPLE ? countOptions(maxCount, current) : null;
+        return kind.usesCount() ? countOptions(maxCount, current) : null;
     }
 
     public record Download(String label, String href) {

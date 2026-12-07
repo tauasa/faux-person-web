@@ -80,7 +80,6 @@ class PageTest extends HttpTest {
         assertTrue(html.contains("Page 1 of 4"), "100 rows");
         assertTrue(Pattern.compile("class=\"active\"[^>]*>25</a>").matcher(html).find(), "25 is marked");
         assertTrue(html.contains("<option value=\"5000\">5,000</option>"), "the Count select's largest");
-        assertTrue(get("/names").body().contains("max=\"5000\""), "the count box's limit");
         assertEquals(200, get("/people?count=5000&seed=1").statusCode());
         assertEquals(400, get("/people?count=5001&seed=1").statusCode());
     }
@@ -635,9 +634,13 @@ class PageTest extends HttpTest {
     }
 
     @Test
-    void peoplesCountIsASelectOfTheDialogsCountsWithTheCountSelected() {
+    void countIsASelectOfTheDialogsCountsWithTheCountSelected() {
+        for (String kind : List.of("people", "names")) {
+            String form = between(get("/" + kind + "?count=250&seed=5").body(), "<form class=\"controls\"", "</form>");
+            assertFalse(form.contains("type=\"number\""), "no number box on " + kind);
+            assertTrue(form.contains("<option value=\"250\" selected=\"selected\">250</option>"), kind);
+        }
         String form = between(get("/people?count=250&seed=5").body(), "<form class=\"controls\"", "</form>");
-        assertFalse(form.contains("type=\"number\""), "no number box on People");
         String select = between(form, "<select name=\"count\">", "</select>");
         List<String> counts = Pattern.compile("<option value=\"(\\d+)\"").matcher(select).results()
                 .map(m -> m.group(1)).toList();
@@ -653,8 +656,7 @@ class PageTest extends HttpTest {
         assertTrue(odd.contains("<option value=\"7\" selected=\"selected\">7</option>")
                 && odd.indexOf("value=\"7\"") < odd.indexOf("value=\"10\""), "a linked count is kept, in order");
 
-        String names = between(get("/names?count=7&seed=5").body(), "<form class=\"controls\"", "</form>");
-        assertTrue(names.contains("type=\"number\" name=\"count\"") && !names.contains("<select name=\"count\">"),
-                "Names keeps its number box");
+        String names = between(get("/names?count=7&seed=5").body(), "<select name=\"count\">", "</select>");
+        assertTrue(names.contains("<option value=\"7\" selected=\"selected\">7</option>"), "on Names too");
     }
 }
