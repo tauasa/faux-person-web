@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Every 4xx and 5xx a browser gets: Spring Boot's error controller renders it for a request that
+     accepts HTML, and BadRequestAdvice for a busy page. It never shows the request's path, the
+     exception or its message: only the status and what to do next. A bad parameter on a rows page
+     isn't here: that page shows its own controls with the message, to try again. -->
+<head th:with="code=${status ?: 500}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${code} + ' · Faux Person Generator'">404 · Faux Person Generator</title>
+  <link rel="stylesheet" th:href="@{/app.css(v=${@assets.version('app.css')})}">
+</head>
+<body>
+<header th:replace="~{fragments/site :: header}"></header>
+
+<main class="page" th:with="code=${status ?: 500}">
+<div class="top">
+  <h1>Faux Person Generator</h1>
+</div>
+
+<div class="panel error-page" th:switch="${code}">
+  <p class="error-code" th:text="${code}">404</p>
+  <th:block th:case="404">
+    <h2>Page not found</h2>
+    <p>There's nothing at this address. The generator is on the People, Companies and Names pages.</p>
+  </th:block>
+  <th:block th:case="405">
+    <h2>Method not allowed</h2>
+    <p>This app only answers <code>GET</code> requests: open a page, or fetch rows with cURL.</p>
+  </th:block>
+  <th:block th:case="503">
+    <h2>Busy</h2>
+    <p>The server is busy making other rows right now. Try again in a moment.</p>
+  </th:block>
+  <th:block th:case="*">
+    <th:block th:if="${code >= 500}">
+      <h2>Something went wrong</h2>
+      <p>The server couldn't finish this request. Try again in a moment.</p>
+    </th:block>
+    <th:block th:unless="${code >= 500}">
+      <h2 th:text="${error ?: 'Bad request'}">Bad Request</h2>
+      <p>The request couldn't be used.</p>
+    </th:block>
+  </th:block>
+  <nav class="error-links" aria-label="Pages">
+    <a th:href="@{/people}">People</a>
+    <a th:href="@{/companies}">Companies</a>
+    <a th:href="@{/names}">Names</a>
+  </nav>
+</div>
+</main>
+
+<footer th:replace="~{fragments/site :: footer}"></footer>
+</body>
+</html>
