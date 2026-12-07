@@ -208,6 +208,12 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20000&format=csv'
 # 400 Bad Request: count must be a whole number from 1 to 5000
 ```
 
+When the app is busy, a file request gets `503 Service Unavailable` with
+`Retry-After: 2`: wait that many seconds and try again. An address that
+doesn't exist gets `404`, and a method other than `GET` gets `405`, each as
+short JSON. In a browser, each of these shows the site's own error page, with
+links back to People, Companies and Names.
+
 **Caching.** A response for a request with a seed doesn't change while the same
 release is running, so it carries an `ETag` and `Cache-Control: public,
 max-age=86400, immutable`. The People page is the exception: its ages change

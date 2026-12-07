@@ -180,6 +180,12 @@ button { cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 
 .error { background: var(--error-bg); color: var(--error-fg); padding: 10px 12px; border-radius: 6px; }
+/* The 4xx and 5xx page: the status, what it means, and the way back. */
+.error-page { text-align: center; padding: 40px 16px; }
+.error-page .error-code { margin: 0; font-size: 3rem; font-weight: 700; color: var(--muted); font-family: var(--mono); }
+.error-page h2 { margin: 8px 0; }
+.error-page p { margin: 8px auto; max-width: 40em; }
+.error-links { display: flex; justify-content: center; gap: 20px; margin-top: 20px; }
 .no-matches { margin: 24px 0; padding: 24px 12px; text-align: center; font-size: 1.1rem; color: var(--muted); }
 
 /* Seed, rows, page links: equal outer columns keep the rows centered over the table. */

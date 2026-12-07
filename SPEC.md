@@ -168,6 +168,22 @@ staging). All `GET`.
 Anything else is `404`. Every other method is `405`. When the app is too busy
 to build a cache miss, the answer is `503` with `Retry-After: 2`.
 
+**Error pages.** A browser (a request that accepts HTML) gets the site's own
+page for every 4xx and 5xx, `error.html`, which Spring Boot's error controller
+renders. It has tauasa.org's header and footer and the stylesheet, a heading
+for the status (Page not found for `404`, Method not allowed for `405`, Busy
+for `503`, Something went wrong for any other 5xx, the status's reason for any
+other 4xx), a sentence on what to do, and links to People, Companies and
+Names. It never repeats the request's path, the exception or its message, and
+has no script. Anything else, such as cURL, keeps a short answer: Spring Boot's
+JSON (`status`, `error`, `path`, with no message or trace) for a `404`, `405`
+or `500`, and one line of plain text for a busy download. Two cases keep their
+own answer: a bad parameter on a rows page shows that page with its message,
+so the controls are there to try again; and a request Tomcat refuses before
+the app sees it, such as an encoded `/` in the path, gets Tomcat's bare
+"HTTP Status 400 – Bad Request", which names no version. nginx answers a
+rate-limited request (`429`) and a stopped app (`502`) with its own pages.
+
 ### Formats
 
 | `format` | Content type | Body |
@@ -271,8 +287,9 @@ can't do.
 
 - **tauasa.org's header and footer**, copied from its `web/index.html`: the
   logo and Home, Projects and About links (to `https://tauasa.org/`), and the
-  copyright and social icons, in that site's colors. A change there has to be
-  copied here.
+  copyright and social icons, in that site's colors. They live once, in
+  `templates/fragments/site.html`, which this page and the error page include.
+  A change there has to be copied here.
 - **Tabs** People, Companies, Names, as links, in that order, as faux-person-fx has them.
 - **Controls**, in faux-person-fx's order: Count (names and people), Region (names and people),
   Seed, a **Random** button that clears the seed, Real companies (companies
@@ -546,6 +563,7 @@ instance. These were added; each can be dropped.
 | `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; Region's options are Mixed, then descriptions A to Z, and send the codes; People show DOB, Age and Region descriptions while downloads keep their columns; a People page's ETag changes by the day and is cached until midnight; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's real setting and no seed, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; Companies has Filter in place of Generate and no Count, lists every company, and its links carry no count; Count on People and Names is a select of the dialog's counts with the count asked for selected, and a linked count kept in order; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
 | `BuildInfoTest` | A deployed build links its commit; a local one, or anything that isn't a hex commit, isn't linked; values Maven didn't fill in fall back |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
+| `ErrorPageTest` | A browser gets the site's page for `404`, `405`, `500` and a busy `503`, with the header, footer, stylesheet and links back, the security headers, no script and no path or exception detail, and `Retry-After` when busy; cURL keeps JSON for `404` and `500`, with no detail, and plain text for a busy file; a bad parameter still shows the rows page |
 
 `HttpTest` is their base: it starts the app on a random port and calls it
 over HTTP. `mvn verify` runs them all; CI runs it on every pull request, and
