@@ -45,7 +45,11 @@
 <div class="panel">
   <form class="controls" method="get" th:action="${view.form().action()}" th:object="${view.form()}">
     <label th:if="${view.form().usesCount()}">Count
-      <input type="number" name="count" min="1" th:max="${view.form().maxCount()}"
+      <select name="count" th:if="${view.form().counts()}">
+        <option th:each="o : ${view.form().counts()}" th:value="${o.value()}" th:text="${o.label()}"
+                th:selected="${o.selected()}">100</option>
+      </select>
+      <input type="number" name="count" min="1" th:max="${view.form().maxCount()}" th:unless="${view.form().counts()}"
              th:value="${view.form().count()}" required>
     </label>
     <label th:if="${view.form().usesRegion()}">Region

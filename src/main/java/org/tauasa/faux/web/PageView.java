@@ -34,10 +34,12 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
      * @param name      the name filter, or empty
      * @param usesCount the page asks how many rows, and generates them; without it (Companies) the
      *                  page lists every row and its button filters
+     * @param counts    the Count select's choices on People, the count asked for selected, or
+     *                  {@code null} where Count is a number box (Names)
      */
     public record Form(String action, int count, int maxCount, String seed, boolean usesRegion,
             List<Option> regions, boolean usesReal, boolean real, List<Option> formats, String sort, String dir,
-            int size, Workplace workplace, boolean usesName, String name, boolean usesCount) {
+            int size, Workplace workplace, boolean usesName, String name, boolean usesCount, List<Option> counts) {
     }
 
     /**
@@ -117,6 +119,23 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
         return counts.stream().map(c -> new Option(String.valueOf(c), String.format("%,d", c), c == first)).toList();
     }
 
+    /**
+     * The People page's Count choices: the company dialog's ({@link #HIRING_COUNTS} up to
+     * {@code maxCount}), with {@code current} selected. A count the list doesn't have, from a
+     * link, is added in order, so the page still shows what it was asked for.
+     */
+    public static List<Option> countOptions(int maxCount, int current) {
+        java.util.TreeSet<Integer> counts = new java.util.TreeSet<>();
+        hiringCounts(maxCount).forEach(o -> counts.add(Integer.parseInt(o.value())));
+        counts.add(current);
+        return counts.stream().map(c -> new Option(String.valueOf(c), String.format("%,d", c), c == current)).toList();
+    }
+
+    /** The Count choices for a kind: People's, or {@code null} where Count is a number box. */
+    static List<Option> countOptions(Kind kind, int maxCount, int current) {
+        return kind == Kind.PEOPLE ? countOptions(maxCount, current) : null;
+    }
+
     public record Download(String label, String href) {
     }
 
@@ -151,7 +170,8 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
         Form form = new Form(kind.path(), properties.defaultCount(), properties.maxCount(), "", kind.usesRegion(),
                 regions(null), kind.usesReal(), false, formats(Format.HTML),
                 kind.defaultSort() == null ? "" : kind.defaultSort().key(), "asc",
-                properties.defaultSize(), null, kind.filtersByName(), "", kind.usesCount());
+                properties.defaultSize(), null, kind.filtersByName(), "", kind.usesCount(),
+                countOptions(kind, properties.maxCount(), properties.defaultCount()));
         return new PageView(kind, tabs(kind), form, null, List.of(), null, message);
     }
 }

@@ -79,7 +79,8 @@ class PageTest extends HttpTest {
         assertEquals(25, rows(html).size());
         assertTrue(html.contains("Page 1 of 4"), "100 rows");
         assertTrue(Pattern.compile("class=\"active\"[^>]*>25</a>").matcher(html).find(), "25 is marked");
-        assertTrue(html.contains("max=\"5000\""), "the count box's limit");
+        assertTrue(html.contains("<option value=\"5000\">5,000</option>"), "the Count select's largest");
+        assertTrue(get("/names").body().contains("max=\"5000\""), "the count box's limit");
         assertEquals(200, get("/people?count=5000&seed=1").statusCode());
         assertEquals(400, get("/people?count=5001&seed=1").statusCode());
     }
@@ -631,5 +632,29 @@ class PageTest extends HttpTest {
         String some = get("/companies?seed=5&name=a").body();
         assertFalse(some.contains("No Matches"), "only when nothing matches");
         assertTrue(some.contains("<table") && some.contains("id=\"curl\""));
+    }
+
+    @Test
+    void peoplesCountIsASelectOfTheDialogsCountsWithTheCountSelected() {
+        String form = between(get("/people?count=250&seed=5").body(), "<form class=\"controls\"", "</form>");
+        assertFalse(form.contains("type=\"number\""), "no number box on People");
+        String select = between(form, "<select name=\"count\">", "</select>");
+        List<String> counts = Pattern.compile("<option value=\"(\\d+)\"").matcher(select).results()
+                .map(m -> m.group(1)).toList();
+        assertEquals(List.of("10", "25", "50", "100", "250", "500", "1000", "2500", "5000"), counts,
+                "the company dialog's choices");
+        assertTrue(select.contains("<option value=\"250\" selected=\"selected\">250</option>"), select);
+        assertTrue(select.contains("<option value=\"5000\">5,000</option>"), "labelled with commas");
+
+        String defaults = between(get("/people").body(), "<form class=\"controls\"", "</form>");
+        assertTrue(defaults.contains("<option value=\"100\" selected=\"selected\">100</option>"), "100 to start");
+
+        String odd = between(get("/people?count=7&seed=5").body(), "<select name=\"count\">", "</select>");
+        assertTrue(odd.contains("<option value=\"7\" selected=\"selected\">7</option>")
+                && odd.indexOf("value=\"7\"") < odd.indexOf("value=\"10\""), "a linked count is kept, in order");
+
+        String names = between(get("/names?count=7&seed=5").body(), "<form class=\"controls\"", "</form>");
+        assertTrue(names.contains("type=\"number\" name=\"count\"") && !names.contains("<select name=\"count\">"),
+                "Names keeps its number box");
     }
 }

@@ -252,7 +252,8 @@ public class RowsController {
                 String.valueOf(seed), kind.usesRegion(), PageView.regions(request.region()), kind.usesReal(),
                 request.real(), PageView.formats(Format.HTML), sortKey == null ? "" : sortKey,
                 request.descending() ? "desc" : "asc", size, workplace, kind.filtersByName(),
-                request.name() == null ? "" : request.name(), kind.usesCount());
+                request.name() == null ? "" : request.name(), kind.usesCount(),
+                PageView.countOptions(kind, properties.maxCount(), request.count()));
 
         List<PageView.Download> downloads = new ArrayList<>();
         for (Format format : Format.values()) {

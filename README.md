@@ -23,7 +23,9 @@ cURL. It's the web counterpart of the
 1. Open https://apps.tauasa.org/faux-person-web. It opens on **People**; the
    tabs switch to **Companies** or **Names**.
 2. Set the controls:
-   - **Count** (names and people): how many rows, 1 to 5,000. 100 to start.
+   - **Count** (names and people): how many rows. On People, pick 10, 25, 50,
+     100, 250, 500, 1,000, 2,500 or 5,000, the same choices as the company
+     dialog; on Names, type any number from 1 to 5,000. 100 to start.
    - **Region** (names and people): where first and last names come from,
      listed by name in alphabetical order (**Israel**, **North Africa**,
      **South Korea**), after **Mixed**, which draws from all of them.
