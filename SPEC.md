@@ -515,7 +515,7 @@ ceiling or `max-concurrent` isn't positive, or `max-wait-millis` is negative.
 | Address | An Elastic IP, and an `A` record `apps.tauasa.org` in tauasa.org's Route 53 zone |
 | TLS | Let's Encrypt through certbot, renewed by certbot's timer, which reloads nginx |
 | Processes | A systemd template unit: `faux-person-web@production` on 8080 and `faux-person-web@staging` on 8081, each as its own user, `-Xmx384m` |
-| nginx | `/faux-person-web/` to 8080 and `/faux-person-web-staging/` to 8081, with the limits above |
+| nginx | `/faux-person-web/` to 8080 and `/faux-person-web-staging/` to 8081, with the limits above. Its own errors get the site's pages from `deploy/nginx/errors/` (installed in `/var/www/apps-errors/`, served from an internal `/_errors/` location): Page not found for `404`, Too many requests for `429`, Bad request for `400`, `408`, `413` and `414`, and Something went wrong for `500`, `502`, `503` and `504`, as when the app is stopped or restarting. Each is self-contained HTML, since the app may be down, and keeps its status. The app's own error responses pass through unchanged |
 | Infrastructure as code | `infra/host.yaml`, one CloudFormation stack: instance, security group (80 and 443 only), Elastic IP, DNS record, an S3 bucket for releases, the instance's role, and one deploy role and one SSM document per environment |
 | Deploy | GitHub Actions through OIDC, no stored keys. A `build` job tests and packages; a `deploy` job uploads the release to S3, runs the environment's SSM document, and smoke-tests over HTTPS |
 | Staging | Deploys the jar on every merge to `main` |
