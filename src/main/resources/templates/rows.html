@@ -44,7 +44,7 @@
 
 <div class="panel">
   <form class="controls" method="get" th:action="${view.form().action()}" th:object="${view.form()}">
-    <label>Count
+    <label th:if="${view.form().usesCount()}">Count
       <input type="number" name="count" min="1" th:max="${view.form().maxCount()}"
              th:value="${view.form().count()}" required>
     </label>
@@ -59,7 +59,7 @@
              placeholder="random" th:value="${view.form().seed()}">
       <datalist id="seed-history"></datalist>
     </label>
-    <button type="button" id="random" hidden title="Clear the seed, so Generate picks a new one">Random</button>
+    <button type="button" id="random" hidden th:title="${view.form().usesCount()} ? 'Clear the seed, so Generate picks a new one' : 'Clear the seed, so Filter shuffles the companies again'">Random</button>
     <label class="check" th:if="${view.form().usesReal()}">
       <input type="checkbox" name="real" value="true" th:checked="${view.form().real()}"> Real companies
     </label>
@@ -76,7 +76,8 @@
     <input type="hidden" name="dir" th:value="${view.form().dir()}">
     <input type="hidden" name="size" th:value="${view.form().size()}">
     <th:block th:if="${view.form().workplace()}">
-      <input type="hidden" name="employerSeed" th:value="${view.form().workplace().seed()}">
+      <input type="hidden" name="employerSeed" th:if="${view.form().workplace().seed()}"
+             th:value="${view.form().workplace().seed()}">
       <input type="hidden" name="employer" th:value="${view.form().workplace().position()}">
       <input type="hidden" name="employerFrom" th:if="${view.form().workplace().from()}"
              th:value="${view.form().workplace().from()}">
@@ -87,7 +88,7 @@
       <input type="search" name="name" autocomplete="off" maxlength="100"
              placeholder="any" th:value="${view.form().name()}">
     </label>
-    <button type="submit" class="primary">Generate</button>
+    <button type="submit" class="primary" th:text="${view.form().usesCount()} ? 'Generate' : 'Filter'">Generate</button>
   </form>
 
   <p class="workplace" th:if="${view.form().workplace()}" th:with="w=${view.form().workplace()}">
@@ -141,7 +142,7 @@
       <h2 id="company-dialog-title">Company</h2>
       <dl id="company-fields"></dl>
       <form method="get" action="people">
-        <input type="hidden" name="employerSeed" th:value="${h.employerSeed()}">
+        <input type="hidden" name="employerSeed" th:if="${h.employerSeed()}" th:value="${h.employerSeed()}">
         <input type="hidden" name="employer" id="company-employer" value="">
         <input type="hidden" name="real" th:value="${h.real()}">
         <label>Generate
@@ -177,7 +178,7 @@
       <h2 id="employer-dialog-title">Company</h2>
       <dl id="employer-fields"></dl>
       <form method="get" action="people" th:if="${t.hiring()}" th:with="h=${t.hiring()}">
-        <input type="hidden" name="employerSeed" th:value="${h.employerSeed()}">
+        <input type="hidden" name="employerSeed" th:if="${h.employerSeed()}" th:value="${h.employerSeed()}">
         <input type="hidden" name="employer" id="employer-position" th:value="${h.position()}">
         <input type="hidden" name="employerFrom" th:value="${h.from()}">
         <input type="hidden" name="employerRegion" th:if="${h.region()}" th:value="${h.region()}">

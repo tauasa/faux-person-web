@@ -29,6 +29,9 @@ public record RowsKey(Kind kind, int count, long seed, Region region, boolean re
         if (!kind.usesEmployer()) {
             employer = null;
         }
+        if (!kind.usesCount()) {
+            count = 0;
+        }
     }
 
     /** Rows whose people each have their own employer. */
@@ -37,7 +40,8 @@ public record RowsKey(Kind kind, int count, long seed, Region region, boolean re
     }
 
     /**
-     * The rows key in the order a {@code sort} and {@code dir} give.
+     * The rows key in the order a {@code sort} and {@code dir} give, or as generated when
+     * {@code sort} is {@code null}.
      *
      * @param name only rows whose name starts with this, any case, or {@code null} for every row
      */

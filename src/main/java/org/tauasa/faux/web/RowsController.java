@@ -74,7 +74,7 @@ public class RowsController {
         // The count says how many pages there are, so a page past the last is
         // refused before anything is generated.
         int pages = Math.max(1, (request.count() + request.size() - 1) / request.size());
-        if (request.format() == Format.HTML && request.page() > pages) {
+        if (kind.usesCount() && request.format() == Format.HTML && request.page() > pages) {
             throw new BadParameterException("page", "page must be from 1 to " + pages);
         }
         boolean seeded = request.seed() != null;
@@ -106,14 +106,17 @@ public class RowsController {
         }
 
         List<?> sorted = store.sorted(key);
-        // The name filter can leave fewer rows than the count, so the last page is checked again.
+        // The name filter can leave fewer rows than the count, and Companies has no count, so the
+        // last page is checked again.
         int shownPages = Math.max(1, (sorted.size() + request.size() - 1) / request.size());
         if (request.page() > shownPages) {
             throw new BadParameterException("page", "page must be from 1 to " + shownPages);
         }
-        // A row's position among its seed's rows, for the company dialog's link to people who work
-        // there: a company's on Companies, and a person's on People, which names their employer.
-        List<?> generated = kind == Kind.COMPANIES || kind == Kind.PEOPLE ? store.rows(key.rows()) : null;
+        // A row's position, for the company dialog's link to people who work there: a company's
+        // among every company on Companies, and a person's among their seed's people on People,
+        // which names their employer.
+        List<?> generated = kind == Kind.COMPANIES ? Kind.allCompanies(request.real())
+                : kind == Kind.PEOPLE ? store.rows(key.rows()) : null;
         PageView view = page(request, seed, sorted, generated);
         headers.forEach((name, values) -> values.forEach(v -> response.addHeader(name, v)));
         return new ModelAndView("rows", Map.of("view", view));
@@ -160,8 +163,8 @@ public class RowsController {
     }
 
     /**
-     * @param generated the companies or people in the order generated, to give each row its
-     *                  position, or {@code null} on Names
+     * @param generated every company in the data's order, or the people in the order generated,
+     *                  to give each row its position, or {@code null} on Names
      */
     private PageView page(RowsRequest request, long seed, List<?> sorted, List<?> generated) {
         Kind kind = request.kind();
@@ -173,12 +176,13 @@ public class RowsController {
         int from = (page - 1) * size;
         int to = Math.min(total, from + size);
 
-        String sortKey = request.sort().key();
+        String sortKey = request.sort() == null ? null : request.sort().key();
         // Judged on every row, not just this page's, so a column doesn't come and go between pages.
         List<Column> columns = kind.shownColumns(sorted);
         List<PageView.Header> headers = new ArrayList<>();
         for (Column column : columns) {
             boolean sortedHere = column.key().equals(sortKey);
+            // With no sort (Companies' shuffled order), a click sorts A to Z.
             // A click sorts A to Z, and a second click on the sorted column reverses it.
             boolean nextDescending = sortedHere && !request.descending();
             String arrow = sortedHere ? (request.descending() ? "▼" : "▲") : "";
@@ -222,10 +226,11 @@ public class RowsController {
         List<PageView.Option> counts = PageView.hiringCounts(properties.maxCount());
         String real = String.valueOf(request.real());
         if (kind == Kind.COMPANIES) {
-            hiring = new PageView.Hiring(String.valueOf(seed), real, counts, Employer.FROM_COMPANIES, null, null);
+            hiring = new PageView.Hiring(null, real, counts, Employer.FROM_COMPANIES, null, null);
         } else if (kind == Kind.PEOPLE && shared != null) {
             // Everyone works for the same company: the dialog makes more people for it.
-            hiring = new PageView.Hiring(String.valueOf(shared.seed()), real, counts, shared.from(),
+            hiring = new PageView.Hiring(shared.fromPeople() ? String.valueOf(shared.seed()) : null, real, counts,
+                    shared.from(),
                     regionParam(shared), String.valueOf(shared.position()));
         } else if (kind == Kind.PEOPLE) {
             // The person clicked names their employer by their position among this seed's people.
@@ -239,13 +244,15 @@ public class RowsController {
         if (request.employer() != null && !sorted.isEmpty()) {
             Employer employer = request.employer();
             String name = ((Person) sorted.get(0)).employer().name();
-            workplace = new PageView.Workplace(String.valueOf(employer.seed()), String.valueOf(employer.position()),
+            workplace = new PageView.Workplace(employer.fromPeople() ? String.valueOf(employer.seed()) : null,
+                    String.valueOf(employer.position()),
                     employer.fromPeople() ? employer.from() : null, regionParam(employer), name, links.anyEmployer());
         }
         PageView.Form form = new PageView.Form(kind.path(), request.count(), properties.maxCount(),
                 String.valueOf(seed), kind.usesRegion(), PageView.regions(request.region()), kind.usesReal(),
-                request.real(), PageView.formats(Format.HTML), sortKey, request.descending() ? "desc" : "asc", size,
-                workplace, kind.filtersByName(), request.name() == null ? "" : request.name());
+                request.real(), PageView.formats(Format.HTML), sortKey == null ? "" : sortKey,
+                request.descending() ? "desc" : "asc", size, workplace, kind.filtersByName(),
+                request.name() == null ? "" : request.name(), kind.usesCount());
 
         List<PageView.Download> downloads = new ArrayList<>();
         for (Format format : Format.values()) {

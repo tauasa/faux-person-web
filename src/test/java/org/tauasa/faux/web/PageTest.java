@@ -236,12 +236,16 @@ class PageTest extends HttpTest {
 
     @Test
     void aHeaderSortsAToZThenReversesOnASecondClick() {
-        String html = get("/companies?count=30&seed=2").body();
-        assertTrue(html.contains("aria-sort=\"ascending\""), "opens sorted by Name, A to Z");
+        String shuffled = get("/companies?seed=2").body();
+        assertFalse(shuffled.contains("aria-sort=\"ascending\"") || shuffled.contains("aria-sort=\"descending\""),
+                "Companies opens shuffled, with no column sorted");
+        assertTrue(shuffled.contains("sort=name&amp;dir=asc"), "a click sorts A to Z");
+        String html = get("/companies?seed=2&sort=name").body();
+        assertTrue(html.contains("aria-sort=\"ascending\""), "sorted by Name, A to Z");
         assertTrue(html.contains("sort=name&amp;dir=desc"), "Name's link now reverses it");
         assertTrue(html.contains("sort=city&amp;dir=asc"), "another column starts A to Z");
 
-        List<List<String>> rows = rows(get("/companies?count=30&seed=2&sort=state&dir=desc&size=50").body());
+        List<List<String>> rows = rows(get("/companies?seed=2&sort=state&dir=desc&size=50").body());
         for (int i = 1; i < rows.size(); i++) {
             assertTrue(Column.VALUE_ORDER.compare(rows.get(i - 1).get(2), rows.get(i).get(2)) >= 0);
         }
@@ -374,14 +378,14 @@ class PageTest extends HttpTest {
         assertTrue(people.contains("name=\"real\""));
     }
 
-    /** The dialog's Generate makes people from these: the page's seed and real setting, and the row clicked. */
+    /** The dialog's Generate makes people from these: the page's real setting, and the row clicked. */
     @Test
     void eachCompanyRowCarriesWhatMakesPeopleWhoWorkThere() {
-        String html = get("/companies?count=30&seed=2&real=true&sort=city&dir=desc&page=2&size=25").body();
+        String html = get("/companies?seed=2&real=true&sort=city&dir=desc&page=2&size=25").body();
         String dialog = between(html, "<dialog id=\"company-dialog\"", "</dialog>");
         assertTrue(dialog.contains("<form method=\"get\" action=\"people\">"), "a plain GET to the People page");
-        assertTrue(dialog.contains("<input type=\"hidden\" name=\"employerSeed\" value=\"2\">")
-                && dialog.contains("<input type=\"hidden\" name=\"employer\" id=\"company-employer\" value=\"\">")
+        assertFalse(dialog.contains("employerSeed"), "a company needs no seed");
+        assertTrue(dialog.contains("<input type=\"hidden\" name=\"employer\" id=\"company-employer\" value=\"\">")
                 && dialog.contains("<input type=\"hidden\" name=\"real\" value=\"true\">"), dialog);
         assertTrue(Pattern.compile("<label>Generate\\s*<select name=\"count\">.*</select>\\s*People</label>",
                 Pattern.DOTALL).matcher(dialog).find(), "reads Generate <select> People");
@@ -397,10 +401,10 @@ class PageTest extends HttpTest {
                 .map(m -> m.group(1)).toList();
         List<List<String>> rows = rows(html);
         assertEquals(rows.size(), positions.size(), "one per row");
-        // Each position names the company in that row, among the seed's companies in the order generated.
-        List<?> generated = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 30, 2L, null, true));
+        // Each position names the company in that row, among every company in the data's order.
+        List<?> all = Kind.allCompanies(true);
         for (int i = 0; i < rows.size(); i++) {
-            Object company = generated.get(Integer.parseInt(positions.get(i)) - 1);
+            Object company = all.get(Integer.parseInt(positions.get(i)) - 1);
             assertEquals(String.valueOf(Kind.COMPANIES.columns().get(0).valueOf(company)), rows.get(i).get(0));
         }
         for (String path : List.of("/people?count=5&seed=1", "/names?count=5&seed=1")) {
@@ -412,8 +416,8 @@ class PageTest extends HttpTest {
 
     @Test
     void peopleWithAnEmployerAllWorkThereAndThePageKeepsIt() {
-        String html = get("/people?count=40&seed=6&real=false&employerSeed=2&employer=7&size=50").body();
-        Object company = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 7, 2L, null, false)).get(6);
+        String html = get("/people?count=40&seed=6&real=false&employer=7&size=50").body();
+        Object company = Kind.allCompanies(false).get(6);
         String name = String.valueOf(Kind.COMPANIES.columns().get(0).valueOf(company));
         int employer = Kind.PEOPLE.columns().stream().map(Column::key).toList().indexOf("employer");
         List<List<String>> rows = rows(html);
@@ -423,7 +427,7 @@ class PageTest extends HttpTest {
         rows.forEach(r -> assertEquals(name, r.get(employer - shift)));
 
         assertTrue(html.contains("Everyone works for <strong>" + name + "</strong>."), "said above the table");
-        assertTrue(html.contains("<input type=\"hidden\" name=\"employerSeed\" value=\"2\">")
+        assertTrue(!html.contains("name=\"employerSeed\"")
                 && html.contains("<input type=\"hidden\" name=\"employer\" value=\"7\">"), "Generate keeps it");
         Matcher links = Pattern.compile("href=\"(people\\?[^\"]+)\"").matcher(html);
         int count = 0;
@@ -433,7 +437,7 @@ class PageTest extends HttpTest {
             if (clear) {
                 assertTrue(link.contains("seed=6"), "the same people, with their own employers: " + link);
             } else {
-                assertTrue(link.contains("employerSeed=2&amp;employer=7"), link);
+                assertTrue(link.contains("&amp;employer=7") && !link.contains("employerSeed"), link);
                 count++;
             }
         }
@@ -593,5 +597,22 @@ class PageTest extends HttpTest {
     void anOlderPagesFileAddressStillLoads() {
         assertEquals(200, get("/app.css?v=0000000000000000").statusCode());
         assertEquals(200, get("/app.js?v=0000000000000000").statusCode());
+    }
+
+    @Test
+    void companiesListEveryCompanyWithAFilterButtonAndNoCount() {
+        String html = get("/companies?seed=5").body();
+        String form = between(html, "<form class=\"controls\"", "</form>");
+        assertFalse(form.contains("name=\"count\""), "no count: every company is listed");
+        assertTrue(form.contains(">Filter</button>") && !form.contains(">Generate</button>"), form);
+        assertTrue(html.contains("of <span>" + String.format("%,d", Kind.allCompanies(false).size()) + "</span>"),
+                "every company, paged");
+        Matcher links = Pattern.compile("href=\"(companies\\?[^\"]+)\"").matcher(html);
+        while (links.find()) {
+            assertFalse(links.group(1).contains("count="), links.group(1));
+        }
+        String people = get("/people?count=5&seed=5").body();
+        String peopleForm = between(people, "<form class=\"controls\"", "</form>");
+        assertTrue(peopleForm.contains("name=\"count\"") && peopleForm.contains(">Generate</button>"), "People generates");
     }
 }

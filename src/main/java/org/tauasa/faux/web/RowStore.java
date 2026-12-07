@@ -60,7 +60,10 @@ public class RowStore {
         return hit != null ? hit : limited(() -> buildRows(key));
     }
 
-    /** The rows in a sorted order, less any the name filter leaves out. Ties keep the order generated. */
+    /**
+     * The rows in a sorted order, or the order generated with no sort, less any the name filter
+     * leaves out. Ties keep the order generated.
+     */
     public List<?> sorted(RowsKey.Sorted key) {
         List<?> hit = rows.getIfPresent(key);
         return hit != null ? hit : limited(() -> buildSorted(key));
@@ -84,15 +87,16 @@ public class RowStore {
         // computation on the same cache.
         List<?> generated = buildRows(key.rows());
         return rows.get(key, k -> {
-            Column column = key.rows().kind().column(key.sort()).orElseThrow();
-            Comparator<Object> order = key.descending() ? column.comparator().reversed() : column.comparator();
             List<Object> sorted = new ArrayList<>(generated);
             if (key.name() != null) {
                 Column name = key.rows().kind().column("name").orElseThrow();
                 sorted.removeIf(row -> !String.valueOf(name.valueOf(row))
                         .regionMatches(true, 0, key.name(), 0, key.name().length()));
             }
-            sorted.sort(order);
+            if (key.sort() != null) {
+                Column column = key.rows().kind().column(key.sort()).orElseThrow();
+                sorted.sort(key.descending() ? column.comparator().reversed() : column.comparator());
+            }
             return List.copyOf(sorted);
         });
     }

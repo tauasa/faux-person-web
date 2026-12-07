@@ -14,13 +14,13 @@ import org.tauasa.faux.model.Region;
  * don't apply to a tab.
  *
  * @param kind       what to generate
- * @param count      how many rows
+ * @param count      how many rows, or 0 on Companies, which shows every company
  * @param seed       the seed given, or {@code null} to choose one
  * @param region     one region, or {@code null} for mixed
  * @param real       real employer names and domains
  * @param format     the output format
  * @param zip        the file inside a zip archive. Every format but HTML
- * @param sort       the column to sort by
+ * @param sort       the column to sort by, or {@code null} for the order generated
  * @param descending sort Z to A
  * @param page       the page to show, from 1. HTML only
  * @param size       rows per page. HTML only
@@ -43,7 +43,7 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
      * @throws BadParameterException naming the first parameter that can't be used
      */
     public static RowsRequest parse(Kind kind, Map<String, String> params, FauxWebProperties properties) {
-        int count = count(params.get("count"), properties);
+        int count = kind.usesCount() ? count(params.get("count"), properties) : 0;
         Long seed = seed(params.get("seed"));
         Region region = kind.usesRegion() ? region(params.get("region")) : null;
         boolean real = kind.usesReal() && bool("real", params.get("real"));
@@ -68,8 +68,8 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
 
     /** The rows key, with the seed given or chosen. */
     public RowsKey.Sorted sortedKey(long chosenSeed) {
-        return new RowsKey.Sorted(new RowsKey(kind, count, chosenSeed, region, real, employer), sort.key(),
-                descending, name);
+        return new RowsKey.Sorted(new RowsKey(kind, count, chosenSeed, region, real, employer),
+                sort == null ? null : sort.key(), descending, name);
     }
 
     /** The name filter, stripped, or {@code null} when blank. */
@@ -85,13 +85,13 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
     }
 
     /**
-     * Both or neither: a company is its companies' seed and its position among
-     * them, or with {@code employerFrom=people}, the employer of the person at
-     * that position among the people of that seed and {@code employerRegion}.
-     * A position past the most rows one request can show can't be on a page,
-     * so it's refused before anything is generated. {@code employerFrom} and
-     * {@code employerRegion} mean nothing without the other two, so they're
-     * refused alone, and {@code employerRegion} only goes with people.
+     * A company is {@code employer}, its position among every company, or with
+     * {@code employerFrom=people}, the employer of the person at that position
+     * among the people of {@code employerSeed} and {@code employerRegion}, which
+     * needs both. A position past the last company, or past the most rows one
+     * request can show, can't be on a page, so it's refused before anything is
+     * generated. {@code employerSeed} and {@code employerRegion} go only with
+     * people, and {@code employerFrom} means nothing without {@code employer}.
      */
     private static Employer employer(String seedValue, String positionValue, String fromValue, String regionValue,
             FauxWebProperties properties) {
@@ -106,14 +106,42 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
         } catch (BadParameterException e) {
             throw new BadParameterException("employerRegion", e.getMessage().replaceFirst("^region", "employerRegion"));
         }
-        if (blank(seedValue) && blank(positionValue)) {
-            if (!blank(fromValue)) {
-                throw new BadParameterException("employerFrom", "employerFrom must be given with employerSeed and employer");
+        if (!fromPeople) {
+            if (!blank(seedValue)) {
+                // Before 1.4.0 it named a seed's generated companies: refused, so an old link doesn't
+                // quietly name another company.
+                throw new BadParameterException("employerSeed", "employerSeed must be given only with employerFrom="
+                        + Employer.FROM_PEOPLE);
             }
-            return null;
+            if (blank(positionValue)) {
+                if (!blank(fromValue)) {
+                    throw new BadParameterException("employerFrom", "employerFrom must be given with employer");
+                }
+                return null;
+            }
+            return new Employer(position(positionValue, Kind.allCompanies(false).size()));
         }
-        Employer company = employer(seedValue, positionValue, properties);
-        return new Employer(company.seed(), company.position(), fromPeople, region);
+        if (blank(seedValue) && blank(positionValue)) {
+            throw new BadParameterException("employerFrom", "employerFrom must be given with employerSeed and employer");
+        }
+        Employer person = employer(seedValue, positionValue, properties);
+        return new Employer(person.seed(), person.position(), true, region);
+    }
+
+    private static int position(String value, int last) {
+        String message = "employer must be a whole number from 1 to " + last;
+        if (blank(value)) {
+            throw new BadParameterException("employer", message);
+        }
+        try {
+            int position = Integer.parseInt(value.strip());
+            if (position < 1 || position > last) {
+                throw new BadParameterException("employer", message);
+            }
+            return position;
+        } catch (NumberFormatException e) {
+            throw new BadParameterException("employer", message);
+        }
     }
 
     private static boolean employerFrom(String value) {
@@ -138,19 +166,7 @@ public record RowsRequest(Kind kind, int count, Long seed, Region region, boolea
             throw new BadParameterException("employerSeed",
                     "employerSeed must be a whole number from " + Long.MIN_VALUE + " to " + Long.MAX_VALUE);
         }
-        String message = "employer must be a whole number from 1 to " + properties.maxCount();
-        if (blank(positionValue)) {
-            throw new BadParameterException("employer", message);
-        }
-        try {
-            int position = Integer.parseInt(positionValue.strip());
-            if (position < 1 || position > properties.maxCount()) {
-                throw new BadParameterException("employer", message);
-            }
-            return new Employer(employerSeed, position);
-        } catch (NumberFormatException e) {
-            throw new BadParameterException("employer", message);
-        }
+        return new Employer(employerSeed, position(positionValue, properties.maxCount()), true, null);
     }
 
     private static boolean blank(String value) {

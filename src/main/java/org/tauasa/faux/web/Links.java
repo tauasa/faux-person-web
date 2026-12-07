@@ -24,7 +24,9 @@ public final class Links {
     /** The parameters that pick the rows, in a fixed order. */
     private Map<String, String> rowParams() {
         Map<String, String> params = new LinkedHashMap<>();
-        params.put("count", String.valueOf(request.count()));
+        if (request.kind().usesCount()) {
+            params.put("count", String.valueOf(request.count()));
+        }
         params.put("seed", String.valueOf(seed));
         if (request.kind().usesRegion()) {
             params.put("region", request.region() == null ? RowsRequest.MIXED : request.region().name());
@@ -37,7 +39,9 @@ public final class Links {
         }
         Employer employer = request.employer();
         if (employer != null) {
-            params.put("employerSeed", String.valueOf(employer.seed()));
+            if (employer.fromPeople()) {
+                params.put("employerSeed", String.valueOf(employer.seed()));
+            }
             params.put("employer", String.valueOf(employer.position()));
             if (employer.fromPeople()) {
                 params.put("employerFrom", employer.from());
@@ -54,8 +58,7 @@ public final class Links {
         params.remove("employer");
         params.remove("employerFrom");
         params.remove("employerRegion");
-        params.put("sort", request.sort().key());
-        params.put("dir", request.descending() ? "desc" : "asc");
+        putSort(params, request.sort() == null ? null : request.sort().key(), request.descending());
         params.put("page", "1");
         params.put("size", String.valueOf(request.size()));
         return build(request.kind().path(), params);
@@ -64,8 +67,7 @@ public final class Links {
     /** This page's rows, sorted and paged as given. */
     public String page(String sort, boolean descending, int page, int size) {
         Map<String, String> params = rowParams();
-        params.put("sort", sort);
-        params.put("dir", descending ? "desc" : "asc");
+        putSort(params, sort, descending);
         params.put("page", String.valueOf(page));
         params.put("size", String.valueOf(size));
         return build(request.kind().path(), params);
@@ -85,8 +87,7 @@ public final class Links {
 
     private Map<String, String> formatParams(Format format) {
         Map<String, String> params = rowParams();
-        params.put("sort", request.sort().key());
-        params.put("dir", request.descending() ? "desc" : "asc");
+        putSort(params, request.sort() == null ? null : request.sort().key(), request.descending());
         params.put("format", format.param());
         return params;
     }
@@ -94,6 +95,14 @@ public final class Links {
     /** The same as {@link #format}, as an absolute URL under {@code base}. */
     public String absolute(String base, Format format) {
         return base + "/" + format(format);
+    }
+
+    /** The sort and its direction, or neither for the order generated. */
+    private static void putSort(Map<String, String> params, String sort, boolean descending) {
+        if (sort != null) {
+            params.put("sort", sort);
+            params.put("dir", descending ? "desc" : "asc");
+        }
     }
 
     private static String build(String path, Map<String, String> params) {

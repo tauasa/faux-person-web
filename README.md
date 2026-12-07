@@ -23,12 +23,13 @@ cURL. It's the web counterpart of the
 1. Open https://apps.tauasa.org/faux-person-web. It opens on **People**; the
    tabs switch to **Companies** or **Names**.
 2. Set the controls:
-   - **Count**: how many rows, 1 to 5,000. 100 to start.
+   - **Count** (names and people): how many rows, 1 to 5,000. 100 to start.
    - **Region** (names and people): where first and last names come from,
      listed by name in alphabetical order (**Israel**, **North Africa**,
      **South Korea**), after **Mixed**, which draws from all of them.
    - **Seed**: leave it blank for new random rows, or type a whole number to
-     get the rows that number always gives.
+     get the rows that number always gives. On Companies it sets the order
+     the companies are shuffled into.
    - **Real companies** (companies and people): real employer names and email
      domains. Left off, employers are marked `[faux]` and live under
      `.example`, which never delivers mail.
@@ -37,7 +38,12 @@ cURL. It's the web counterpart of the
    - **Name starts with** (companies): only the companies whose name starts
      with what you type, in any case, so `ora` keeps Oracle. Left blank, every
      company shows.
-3. Press **Generate**.
+3. Press **Generate**, or **Filter** on Companies.
+
+**Companies** lists every company faux-person has, about 8,000, each once,
+shuffled into a random order, 25 to a page. It has no Count: type the start
+of a name in **Name starts with** and press **Filter** to narrow the list, or
+click a column header to sort it. **Random** then **Filter** shuffles it again.
 
 The table shows 25 rows per page to start. Click a column header to sort by it, and
 again to reverse it. The page links are above and below the table, on the
@@ -93,9 +99,9 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=25&seed=42&format=csv
 # 10 Japanese names as JSON
 curl 'https://apps.tauasa.org/faux-person-web/names?count=10&region=JPN&format=json'
 
-# 500 companies with real names, tab-delimited, sorted by state Z to A, into a file
+# Every company with its real name, tab-delimited, sorted by state Z to A, into a file
 curl -o companies.tsv \
-  'https://apps.tauasa.org/faux-person-web/companies?count=500&real=true&format=tsv&sort=state&dir=desc'
+  'https://apps.tauasa.org/faux-person-web/companies?real=true&format=tsv&sort=state&dir=desc'
 
 # People in a zip file, with people-42.csv inside
 curl -fo people-42.csv.zip 'https://apps.tauasa.org/faux-person-web/people?count=5000&seed=42&format=csv&zip=true'
@@ -122,34 +128,37 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20&format=csv&seed=-3
 
 | Parameter | Values | Default | Applies to |
 |---|---|---|---|
-| `count` | 1 to 5,000 | 100 | all |
+| `count` | 1 to 5,000 | 100 | names, people |
 | `seed` | any whole number from -9223372036854775808 to 9223372036854775807 | a random one | all |
 | `region` | `MIXED`, or one of `WESTERN`, `ASIA`, `RUS`, `ROK`, `MEX`, `IRN`, `HEB`, `PSE`, `JPN`, `PHL`, `VNM`, `THA`, `NAF`, `CAF`, `SAF`, `BRA`, `GBR`, `FRA`, `ESP`, `PRT`, `GRC`, `NOR`, `SWE`, `FIN` (any case) | `MIXED` | names, people |
 | `real` | `true`, `false` | `false` | companies, people |
 | `format` | `html`, `csv`, `psv`, `tsv`, `json` | `html` | all |
 | `zip` | `true`, `false` | `false` | every format but `html` |
-| `sort` | a column key (below) | `lastName` (names, people), `name` (companies) | all |
+| `sort` | a column key (below) | `lastName` (names, people); none on companies, which keeps the seed's shuffled order | all |
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 or more | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | 25 | `html` only |
 | `name` | up to 100 characters: only rows whose name starts with it, in any case | none: every row | companies |
-| `employerSeed` and `employer` | Together: the seed of a set of companies, and one company's position among them, 1 to 5,000, in the order generated | none: each person has their own employer | people |
-| `employerFrom` and `employerRegion` | `employerFrom=people` makes `employerSeed` and `employer` a person's employer: that person's position among the people of that seed and `employerRegion` (`MIXED` or a code) | `companies` | people |
+| `employer` | One company's position among every company, from 1, in faux-person's order | none: each person has their own employer | people |
+| `employerFrom`, `employerSeed` and `employerRegion` | `employerFrom=people` makes `employer` a person's employer: that person's position, 1 to 5,000, among the people of seed `employerSeed` and `employerRegion` (`MIXED` or a code) | `companies` | people |
 
 A parameter that doesn't apply is ignored, so `region` does nothing on
 `/companies`.
 
-**Everyone at one company.** `employerSeed=11&employer=3` is the third company
-that `/companies?seed=11` generates, with `real` saying whether it's the real
-or the `[faux]` one. Every person keeps their name, address and the rest, and
-works there, with an email at its domain. The dialog on the Companies page
-writes these for you. So does a person's company dialog on the People page, as
+**Everyone at one company.** `employer=3` is the third of faux-person's
+companies, in its own order (whatever order the Companies page shows them in),
+with `real` saying whether it's the real or the `[faux]` one. Every person
+keeps their name, address and the rest, and works there, with an email at its
+domain. The dialog on the Companies page writes these for you. So does a
+person's company dialog on the People page, as
 `employerSeed=5&employer=25&employerFrom=people&employerRegion=MIXED`: the
-employer of the 25th person seed 5 generates.
+employer of the 25th person seed 5 generates. Before 1.4.0 a company was
+`employerSeed` and `employer` together; that form is now refused, since it
+would name another company.
 
 ```bash
-# 50 people who all work for the third company seed 11 gives, with its real name
-curl 'https://apps.tauasa.org/faux-person-web/people?count=50&employerSeed=11&employer=3&real=true&format=csv'
+# 50 people who all work for faux-person's third company, with its real name
+curl 'https://apps.tauasa.org/faux-person-web/people?count=50&employer=3&real=true&format=csv'
 ```
 
 **The paths and their columns.** The column keys are the `sort` values and

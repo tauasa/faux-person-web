@@ -2,7 +2,6 @@ package org.tauasa.faux.web;
 
 import java.util.List;
 
-import org.tauasa.faux.CompanyGenerator;
 import org.tauasa.faux.PersonGenerator;
 import org.tauasa.faux.model.Company;
 import org.tauasa.faux.model.Person;
@@ -14,8 +13,9 @@ import org.tauasa.faux.model.Region;
  * from one of two places:
  *
  * <ul>
- * <li>The Companies page: the seed of the companies it was generated with,
- * and its position among them, in the order generated.</li>
+ * <li>The Companies page: its position among every company faux-person has,
+ * in the data's order ({@link Kind#allCompanies}), whatever order the page
+ * shows them in.</li>
  * <li>The People page ({@code fromPeople}): the employer of one person, by
  * the seed and region of the people it was generated with, and that person's
  * position among them, in the order generated. faux-person draws a person's
@@ -29,8 +29,8 @@ import org.tauasa.faux.model.Region;
  * their email moves to the company's domain, as faux-person makes it from the
  * employer's.
  *
- * @param seed       the seed of the companies, or of the people, it's one of
- * @param position   its place among them, from 1, in the order generated
+ * @param seed       the seed of the people it's the employer of one of; always 0 for a company
+ * @param position   its place, from 1: among every company, or among the people, in the order generated
  * @param fromPeople whether it's a person's employer rather than one of the companies
  * @param region     the people's region, or {@code null} for mixed; always {@code null} for a company
  */
@@ -47,12 +47,13 @@ public record Employer(long seed, int position, boolean fromPeople, Region regio
         }
         if (!fromPeople) {
             region = null;
+            seed = 0;
         }
     }
 
-    /** A company from the Companies page: the seed of its companies and its position among them. */
-    public Employer(long seed, int position) {
-        this(seed, position, false, null);
+    /** A company from the Companies page: its position among every company, from 1. */
+    public Employer(int position) {
+        this(0, position, false, null);
     }
 
     /** The {@code employerFrom} parameter's value: {@code companies} or {@code people}. */
@@ -68,9 +69,7 @@ public record Employer(long seed, int position, boolean fromPeople, Region regio
                     .clock(Kind.REFERENCE_CLOCK).build().next(position);
             return people.get(position - 1).employer();
         }
-        // A seed's companies come out in the same order however many are asked for.
-        List<Company> companies = CompanyGenerator.builder().realCompanies(real).seed(seed).build().next(position);
-        return companies.get(position - 1);
+        return Kind.allCompanies(real).get(position - 1);
     }
 
     /** The same people, each working for this company. */
