@@ -66,6 +66,9 @@ if [ ! -s "/etc/letsencrypt/live/$domain/fullchain.pem" ]; then
   certbot certonly --webroot -w /var/www/letsencrypt -d "$domain" \
     --non-interactive --agree-tos --register-unsafely-without-email
 fi
+# The pages nginx shows for its own errors (a rate limit, a stopped app), which the config names.
+install -m 0755 -d /var/www/apps-errors
+install -m 0644 "$here"/nginx/errors/*.html /var/www/apps-errors/
 # Checked before it replaces the working config, so a bad file can't take nginx down.
 install -m 0644 "$here/nginx/apps.tauasa.org.conf" "/etc/nginx/conf.d/$domain.conf.new"
 cp -p "/etc/nginx/conf.d/$domain.conf" "/etc/nginx/conf.d/$domain.conf.bak" 2>/dev/null || true
