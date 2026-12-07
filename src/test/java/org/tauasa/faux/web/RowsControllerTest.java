@@ -130,8 +130,15 @@ class RowsControllerTest extends HttpTest {
 
     @Test
     void theDefaultCountIs100() {
-        String body = get("/companies?seed=3&format=tsv").body();
+        String body = get("/names?seed=3&format=tsv").body();
         assertEquals(101, body.split("\n").length);
+    }
+
+    @Test
+    void companiesListEveryCompanyOnceWhateverTheCount() {
+        String[] lines = get("/companies?seed=3&count=5&format=tsv").body().split("\n");
+        assertEquals(Kind.allCompanies(false).size() + 1, lines.length);
+        assertEquals(lines.length, java.util.Set.of(lines).size(), "no company twice");
     }
 
     @Test
@@ -174,7 +181,7 @@ class RowsControllerTest extends HttpTest {
         assertEquals(304, again.statusCode());
         assertEquals("", again.body());
         assertEquals(etag, header(again, "ETag"));
-        HttpResponse<String> other = get("/companies?count=21&seed=8&format=json", "If-None-Match", etag);
+        HttpResponse<String> other = get("/companies?count=20&seed=9&format=json", "If-None-Match", etag);
         assertEquals(200, other.statusCode());
     }
 
@@ -193,11 +200,12 @@ class RowsControllerTest extends HttpTest {
     @Test
     void theETagDependsOnTheEmployer() {
         String own = header(get("/people?count=10&seed=4&format=csv"), "ETag");
-        String hired = header(get("/people?count=10&seed=4&format=csv&employerSeed=2&employer=3"), "ETag");
-        String other = header(get("/people?count=10&seed=4&format=csv&employerSeed=2&employer=4"), "ETag");
+        String hired = header(get("/people?count=10&seed=4&format=csv&employer=3"), "ETag");
+        String other = header(get("/people?count=10&seed=4&format=csv&employer=4"), "ETag");
         assertNotEquals(own, hired);
         assertNotEquals(hired, other);
-        assertEquals(400, get("/people?count=10&seed=4&employer=3").statusCode(), "no seed for the companies");
+        assertEquals(400, get("/people?count=10&seed=4&employerSeed=2&employer=3").statusCode(),
+                "a company has no seed: an old link is refused, not given another company");
     }
 
     @Test

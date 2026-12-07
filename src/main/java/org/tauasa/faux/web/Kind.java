@@ -3,8 +3,11 @@ package org.tauasa.faux.web;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 
 import org.tauasa.faux.CompanyGenerator;
 import org.tauasa.faux.NameGenerator;
@@ -64,7 +67,9 @@ public enum Kind {
         }
     },
 
-    COMPANIES("companies", "Companies", false, true, "name", List.of(
+    // Every company once, shuffled by the seed: a list to browse and filter, not a draw. It opens
+    // in that shuffled order, with no column sorted.
+    COMPANIES("companies", "Companies", false, true, null, List.of(
             Column.of(Company.class, "Name", Company::name),
             Column.of(Company.class, "City", c -> c.address().city()),
             Column.of(Company.class, "State", c -> c.address().state()),
@@ -72,14 +77,21 @@ public enum Kind {
             Column.of(Company.class, "Domain", Company::domain))) {
         @Override
         List<?> generate(RowsKey key) {
-            CompanyGenerator.Builder builder = CompanyGenerator.builder()
-                    .realCompanies(key.real()).seed(key.seed());
-            return builder.build().next(key.count());
+            List<Company> shuffled = new ArrayList<>(allCompanies(key.real()));
+            // java.util.Random's sequence is fixed by its specification, so a seed gives the same
+            // order on any JVM.
+            Collections.shuffle(shuffled, new Random(key.seed()));
+            return shuffled;
         }
 
         @Override
         public boolean filtersByName() {
             return true;
+        }
+
+        @Override
+        public boolean usesCount() {
+            return false;
         }
     },
 
@@ -175,6 +187,25 @@ public enum Kind {
         return false;
     }
 
+    /** Whether the {@code count} parameter applies. Companies shows every company, so it has no count. */
+    public boolean usesCount() {
+        return true;
+    }
+
+    /**
+     * Every company faux-person has, once each, in its data's order: what the Companies page
+     * shuffles, and what an {@code employer} position counts in. Marked unless {@code real}.
+     */
+    public static List<Company> allCompanies(boolean real) {
+        return real ? AllCompanies.REAL : AllCompanies.MARKED;
+    }
+
+    /** Made on first use, once. */
+    private static final class AllCompanies {
+        static final List<Company> REAL = CompanyGenerator.builder().realCompanies(true).build().all();
+        static final List<Company> MARKED = CompanyGenerator.builder().realCompanies(false).build().all();
+    }
+
     /** Whether the {@code name} filter applies: only rows whose name starts with it. */
     public boolean filtersByName() {
         return false;
@@ -216,9 +247,9 @@ public enum Kind {
         return column.key().equals("age");
     }
 
-    /** The column the table opens sorted by. */
+    /** The column the table opens sorted by, or {@code null} for the order generated (Companies). */
     public Column defaultSort() {
-        return column(defaultSort).orElseThrow();
+        return defaultSort == null ? null : column(defaultSort).orElseThrow();
     }
 
     /** The column with this key. */

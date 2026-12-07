@@ -28,7 +28,7 @@ class GenerationTest {
         RowsKey key = new RowsKey(kind, 200, 42L, Region.JPN, true);
         List<?> first = kind.generate(key);
         List<?> second = kind.generate(key);
-        assertEquals(200, first.size());
+        assertEquals(kind.usesCount() ? 200 : Kind.allCompanies(true).size(), first.size());
         assertEquals(first, second);
         // And byte for byte once written out.
         assertEquals(new String(Exporter.bytes(kind.columns(), first, Format.JSON)),
@@ -70,11 +70,10 @@ class GenerationTest {
     }
 
     @Test
-    void everyoneWorksForTheCompanyTheCompaniesPageShowsAtThatPosition() {
+    void everyoneWorksForTheCompanyAtThatPositionAmongEveryCompany() {
         for (boolean real : new boolean[] {false, true}) {
-            List<?> companies = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 40, 8L, null, real));
-            Company chosen = (Company) companies.get(16);
-            RowsKey key = new RowsKey(Kind.PEOPLE, 60, 3L, null, real, new Employer(8L, 17));
+            Company chosen = Kind.allCompanies(real).get(16);
+            RowsKey key = new RowsKey(Kind.PEOPLE, 60, 3L, null, real, new Employer(17));
             List<?> people = Kind.PEOPLE.generate(key);
             List<?> own = Kind.PEOPLE.generate(new RowsKey(Kind.PEOPLE, 60, 3L, null, real));
             assertEquals(60, people.size());
@@ -96,10 +95,10 @@ class GenerationTest {
 
     @Test
     void anEmployerSplitsThePeopleCacheButNotTheOtherKinds() {
-        Employer employer = new Employer(8L, 3);
+        Employer employer = new Employer(3);
         assertNotEquals(new RowsKey(Kind.PEOPLE, 10, 1L, null, false),
                 new RowsKey(Kind.PEOPLE, 10, 1L, null, false, employer));
-        assertNotEquals(new RowsKey(Kind.PEOPLE, 10, 1L, null, false, new Employer(8L, 4)),
+        assertNotEquals(new RowsKey(Kind.PEOPLE, 10, 1L, null, false, new Employer(4)),
                 new RowsKey(Kind.PEOPLE, 10, 1L, null, false, employer));
         assertNull(new RowsKey(Kind.COMPANIES, 10, 1L, null, false, employer).employer());
         assertNull(new RowsKey(Kind.NAMES, 10, 1L, null, false, employer).employer());
@@ -153,5 +152,26 @@ class GenerationTest {
         Column dob = Kind.PEOPLE.column("dateOfBirth").orElseThrow();
         assertEquals("DOB", dob.tableTitle());
         assertEquals("Date of birth", dob.title(), "the downloads' header stays the same");
+    }
+
+    @Test
+    void companiesAreEveryCompanyOnceShuffledByTheSeed() {
+        for (boolean real : new boolean[] {false, true}) {
+            List<?> shuffled = Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 0, 8L, null, real));
+            List<Company> all = Kind.allCompanies(real);
+            assertEquals(all.size(), shuffled.size(), "every company");
+            assertEquals(java.util.Set.copyOf(all), java.util.Set.copyOf(shuffled), "each once");
+            assertNotEquals(all, shuffled, "not in the data's order");
+            assertEquals(shuffled, Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 0, 8L, null, real)),
+                    "the same seed gives the same order");
+            assertNotEquals(shuffled, Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 0, 9L, null, real)));
+        }
+        assertTrue(Kind.allCompanies(false).size() > 7_000, "faux-person 0.8.0's 8,000");
+    }
+
+    @Test
+    void companiesHaveNoCountSoItCannotSplitTheirCache() {
+        assertEquals(new RowsKey(Kind.COMPANIES, 0, 1L, null, false),
+                new RowsKey(Kind.COMPANIES, 500, 1L, null, false));
     }
 }

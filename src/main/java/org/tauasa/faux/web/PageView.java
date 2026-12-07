@@ -32,17 +32,19 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
      * @param workplace the one company everyone on the page works for, or {@code null}
      * @param usesName  the page offers the name filter
      * @param name      the name filter, or empty
+     * @param usesCount the page asks how many rows, and generates them; without it (Companies) the
+     *                  page lists every row and its button filters
      */
     public record Form(String action, int count, int maxCount, String seed, boolean usesRegion,
             List<Option> regions, boolean usesReal, boolean real, List<Option> formats, String sort, String dir,
-            int size, Workplace workplace, boolean usesName, String name) {
+            int size, Workplace workplace, boolean usesName, String name, boolean usesCount) {
     }
 
     /**
      * The company every person on a People page works for, kept by the form so
      * Generate makes more people for it.
      *
-     * @param seed     the {@code employerSeed} parameter
+     * @param seed     the {@code employerSeed} parameter for a person's employer, or {@code null} for a company
      * @param position the {@code employer} parameter
      * @param from     the {@code employerFrom} parameter for a person's employer, or {@code null} for a company
      * @param region   the {@code employerRegion} parameter for a person's employer, or {@code null}
@@ -90,7 +92,7 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
      * What a company dialog needs to make people who work for the company: on
      * Companies, a row's company; on People, a person's employer.
      *
-     * @param employerSeed the seed of the companies, or of the people, on the page
+     * @param employerSeed the seed of the people on the page, or {@code null} on Companies, whose rows need none
      * @param real         whether they're real companies
      * @param counts       the dialog's choices of how many people, the first selected
      * @param from         the {@code employerFrom} parameter: {@code companies} or {@code people}
@@ -147,8 +149,9 @@ public record PageView(Kind kind, List<Tab> tabs, Form form, Table table, List<D
     /** The page for a request that couldn't be used: the controls at their defaults, and the error. */
     public static PageView error(Kind kind, FauxWebProperties properties, String message) {
         Form form = new Form(kind.path(), properties.defaultCount(), properties.maxCount(), "", kind.usesRegion(),
-                regions(null), kind.usesReal(), false, formats(Format.HTML), kind.defaultSort().key(), "asc",
-                properties.defaultSize(), null, kind.filtersByName(), "");
+                regions(null), kind.usesReal(), false, formats(Format.HTML),
+                kind.defaultSort() == null ? "" : kind.defaultSort().key(), "asc",
+                properties.defaultSize(), null, kind.filtersByName(), "", kind.usesCount());
         return new PageView(kind, tabs(kind), form, null, List.of(), null, message);
     }
 }

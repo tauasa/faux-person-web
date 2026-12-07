@@ -67,13 +67,47 @@ class RowsRequestTest {
     }
 
     @Test
-    void anEmployerIsItsCompaniesSeedAndPositionTogether() {
+    void anEmployerIsItsPositionAmongEveryCompany() {
+        int last = Kind.allCompanies(false).size();
         assertNull(RowsRequest.parse(Kind.PEOPLE, Map.of(), PROPS).employer());
-        assertEquals(new Employer(-8L, 5000),
-                RowsRequest.parse(Kind.PEOPLE, Map.of("employerSeed", " -8", "employer", "5000 "), PROPS).employer());
-        assertEquals(new Employer(-8L, 5000), RowsRequest.parse(Kind.PEOPLE,
-                Map.of("employerSeed", "-8", "employer", "5000"), PROPS).sortedKey(1L).rows().employer(),
-                "it reaches the rows key");
+        assertEquals(new Employer(last),
+                RowsRequest.parse(Kind.PEOPLE, Map.of("employer", last + " "), PROPS).employer());
+        assertEquals(new Employer(1), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employer", "1"), PROPS).sortedKey(1L).rows().employer(), "it reaches the rows key");
+    }
+
+    @Test
+    void anEmployerPastTheLastCompanyIsRefused() {
+        int last = Kind.allCompanies(false).size();
+        BadParameterException e = assertThrows(BadParameterException.class,
+                () -> RowsRequest.parse(Kind.PEOPLE, Map.of("employer", String.valueOf(last + 1)), PROPS));
+        assertEquals("employer must be a whole number from 1 to " + last, e.getMessage());
+    }
+
+    /** Before 1.4.0 a company was its seed and position; that link now names another company, so it's refused. */
+    @Test
+    void anEmployerSeedWithoutPeopleIsRefused() {
+        BadParameterException e = assertThrows(BadParameterException.class,
+                () -> RowsRequest.parse(Kind.PEOPLE, Map.of("employerSeed", "2", "employer", "3"), PROPS));
+        assertEquals("employerSeed", e.parameter());
+        assertEquals("employerSeed must be given only with employerFrom=people", e.getMessage());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "employer, 0, employer",
+            "employer, two, employer",
+            "employer, '', employerFrom",
+            "employerSeed, x, employerSeed"})
+    void aBadCompanyEmployerIsRefusedNamingTheParameter(String k, String v, String named) {
+        Map<String, String> params = new java.util.HashMap<>(Map.of(k, v));
+        if (v.isEmpty()) {
+            params.put("employerFrom", "companies");
+        }
+        BadParameterException e = assertThrows(BadParameterException.class,
+                () -> RowsRequest.parse(Kind.PEOPLE, params, PROPS));
+        assertEquals(named, e.parameter());
+        assertTrue(e.getMessage().startsWith(named + " must be"), e.getMessage());
     }
 
     @ParameterizedTest
@@ -84,9 +118,9 @@ class RowsRequestTest {
             "employerSeed, 4, employer, 0, employer",
             "employerSeed, 4, employer, 5001, employer",
             "employerSeed, 4, employer, two, employer"})
-    void aBadEmployerIsRefusedNamingTheParameter(String k1, String v1, String k2, String v2, String named) {
+    void aBadPersonsEmployerIsRefusedNamingTheParameter(String k1, String v1, String k2, String v2, String named) {
         BadParameterException e = assertThrows(BadParameterException.class,
-                () -> RowsRequest.parse(Kind.PEOPLE, Map.of(k1, v1, k2, v2), PROPS));
+                () -> RowsRequest.parse(Kind.PEOPLE, Map.of(k1, v1, k2, v2, "employerFrom", "people"), PROPS));
         assertEquals(named, e.parameter());
         assertTrue(e.getMessage().startsWith(named + " must be"), e.getMessage());
     }
@@ -102,10 +136,10 @@ class RowsRequestTest {
         assertEquals(new Employer(9L, 4, true, null), RowsRequest.parse(Kind.PEOPLE,
                 Map.of("employerSeed", "9", "employer", "4", "employerFrom", "people"), PROPS).employer(),
                 "no region is mixed");
-        assertEquals(new Employer(9L, 4), RowsRequest.parse(Kind.PEOPLE,
-                Map.of("employerSeed", "9", "employer", "4", "employerFrom", "companies"), PROPS).employer(),
+        assertEquals(new Employer(4), RowsRequest.parse(Kind.PEOPLE,
+                Map.of("employer", "4", "employerFrom", "companies"), PROPS).employer(),
                 "companies is the default");
-        assertNotEquals(new Employer(9L, 4), new Employer(9L, 4, true, null), "a person's employer isn't company 4");
+        assertNotEquals(new Employer(4), new Employer(9L, 4, true, null), "a person's employer isn't company 4");
     }
 
     @ParameterizedTest
@@ -113,6 +147,7 @@ class RowsRequestTest {
             "employerFrom, places, employerSeed, 4, employer, 3, employerFrom",
             "employerFrom, people, employerRegion, MARS, employer, 3, employerRegion",
             "employerFrom, companies, employerRegion, ROK, employer, 3, employerRegion",
+            "employerFrom, companies, employerSeed, 4, employer, 3, employerSeed",
             "employerFrom, people, employerRegion, ROK, count, 3, employerFrom"})
     void aBadEmployerSourceIsRefusedNamingTheParameter(String k1, String v1, String k2, String v2, String k3,
             String v3, String named) {

@@ -18,7 +18,7 @@ It runs on one EC2 instance behind nginx, at
 | Nothing written to disk | Results live only in memory. No temp files, no disk cache in nginx. A restart empties the cache |
 | Idempotent | On one release of the app, the same inputs, seed included, give byte-for-byte the same output, on any day, before and after a restart |
 | Cached | Once made, a result is served from memory without generating it again |
-| Bounded | At most `faux.web.max-count` rows a request (default 5,000), 100 by default. The cache has a ceiling, and only a few cache misses are built at once |
+| Bounded | At most `faux.web.max-count` rows a request (default 5,000), 100 by default, except Companies, which lists faux-person's companies, a fixed list of about 8,000. The cache has a ceiling, and only a few cache misses are built at once |
 
 **Why "on one release".** A release can change the output: a fix to an export
 format, or a newer faux-person. So the promise holds per release, and every
@@ -32,7 +32,7 @@ Generation is faux-person's. The app adds no fields of its own.
 | Kind | Path | Columns, in order | Opens sorted by |
 |---|---|---|---|
 | Names | `/names` | First name, Last name, Native name | Last name |
-| Companies | `/companies` | Name, City, State, Country, Domain | Name |
+| Companies | `/companies` | Name, City, State, Country, Domain | None: every company, shuffled by the seed |
 | People | `/people` | First name, Last name, Native name, Gender, Region, DOB, Age, Email, Phone, Street, City, State, Postal code, Country, Employer, Employer city, Employer state, Employer country, Employer domain | Last name |
 
 Each column has a key, its title in camelCase (`dateOfBirth`,
@@ -53,7 +53,8 @@ countries with too few streets in Wikidata, such as South Korea. faux-person
 over $2.4 billion in revenue, so about half of `WESTERN` people now work and
 live in the US, and emails spell out letters such as ø and ł (bjorn, not
 bjrn). Both change what a seed gives: its employers, emails and some
-addresses. Like any
+addresses. faux-person 0.8.0 adds `CompanyGenerator.all()`, which the
+Companies page lists, and changes no seed's output. Like any
 column, these are in the table, the row's card and every download.
 
 The page's table leaves Native name out when no row in the whole result has
@@ -86,7 +87,7 @@ downloads have the column at all.
 
 | Parameter | Values | Default | Applies to |
 |---|---|---|---|
-| `count` | 1 to `faux.web.max-count` | `faux.web.default-count` (100) | all |
+| `count` | 1 to `faux.web.max-count` | `faux.web.default-count` (100) | names, people |
 | `seed` | any `long` | none: a random seed is chosen | all |
 | `region` | `MIXED` or a faux-person `Region` name, any case | `MIXED` | names, people |
 | `real` | `true` or `false` | `false`: employers are `[faux]` under `.example` | companies, people |
@@ -97,45 +98,53 @@ downloads have the column at all.
 | `page` | 1 to the last page | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | `faux.web.default-size` (25) | `html` only |
 | `name` | at most 100 characters, stripped; blank means none | none: every row | companies |
-| `employerSeed` | any `long`; only with `employer` | none | people |
-| `employer` | 1 to `faux.web.max-count`; only with `employerSeed` | none: each person has their own employer | people |
-| `employerFrom` | `companies` or `people`; only with `employerSeed` and `employer` | `companies` | people |
+| `employer` | 1 to the number of companies; with `employerFrom=people`, 1 to `faux.web.max-count` | none: each person has their own employer | people |
+| `employerFrom` | `companies` or `people`; only with `employer` | `companies` | people |
+| `employerSeed` | any `long`; only with `employerFrom=people`, and then needed | none | people |
 | `employerRegion` | `MIXED` or a region code; only with `employerFrom=people` | `MIXED` | people |
 
 A parameter that doesn't apply to the kind is ignored, as in faux-person-fx.
 
-**One employer.** `employerSeed` and `employer` name one company by where it
-comes from, not by its text. With `employerFrom=people`, it's the employer of
+**Companies.** The Companies page lists every company faux-person has, each
+once (`CompanyGenerator.all()`, from faux-person 0.8.0), shuffled by the seed
+with `java.util.Random`, whose sequence its specification fixes, so a seed
+gives the same order on any JVM. It has no `count`. With no `sort` the rows
+keep that shuffled order; a header sorts them as on the other pages.
+
+**One employer.** `employer` names one company by where it comes from, not by
+its text. With `employerFrom=people`, it's the employer of
 the person at that position, from 1, among the people `employerSeed` generates
 in `employerRegion`, in the order generated: faux-person draws a person's
 employer from companies the app can't name another way, so the person is how
 it's found, and the same seed, region and position always give the same
-person. Otherwise (`employerFrom=companies`, the default) it's the company at that position, from 1, among the
-companies `employerSeed` generates, in the order generated, with `real`
-deciding whether it's the real or the `[faux]` one. A seed's companies come
-out in the same order however many are asked for, so it's the company the
-Companies page shows for that seed and real setting. faux-person can't set an
+person. Otherwise (`employerFrom=companies`, the default) it's the company at
+that position, from 1, among every company in faux-person's own order, with
+`real` deciding whether it's the real or the `[faux]` one, whatever order the
+Companies page shows them in. `employerSeed` goes only with
+`employerFrom=people`: before 1.4.0 a company was a seed's generated companies
+and a position among them, and that link would now name another company, so
+it's refused rather than followed. faux-person can't set an
 employer, so the app generates the people as usual and then gives each that
 company and moves their email to its domain, the way faux-person makes an
 email from the employer's. Everything else about a person stays as the seed
 gives it, including their address: with mixed regions, people live in many
-countries while the company has one headquarters. Both parameters are part of
+countries while the company has one headquarters. The parameters are part of
 the rows key and the ETag. Only numbers cross the request, so no text from a
-client reaches a row. One without the other, or a position out of range, is a
-`400`.
+client reaches a row. A person's employer without its seed, a seed without
+`employerFrom=people`, or a position out of range is a `400`.
+
 **The name filter.** On Companies, `name` keeps only the companies whose name
-starts with it, compared without regard to case (`ora` keeps `Oracle`). The
-count is how many are generated; the filter then leaves some out, so a page
-can show fewer rows than the count. A company keeps its position among those
-generated, so its dialog still names it for the People page. The filter is part
+starts with it, compared without regard to case (`ora` keeps `Oracle`). A
+company keeps its position among every company, so its dialog still names it
+for the People page. The filter is part
 of the sorted key and the ETag, and the links and downloads keep it.
 
 A bad value (a count over the limit, a seed that isn't a number, an unknown
 region, sort key or format, a page past the last, a `name` over 100
 characters) is a `400 Bad Request` naming the parameter and what it accepts.
 Every check runs before anything is generated: the last page is worked out
-from the count. With a name filter the rows left decide the last page, so a
-page past it is refused once they're known.
+from the count. On Companies, which has no count, the rows the name filter
+leaves decide the last page, so a page past it is refused once they're known.
 
 **The seed.** With a seed, the rows are the ones that seed always gives. With
 none, the app picks one, and every response names it in an `X-Faux-Seed`
@@ -195,7 +204,7 @@ was used.
 
 | Cache | Key | Holds | Weighed by |
 |---|---|---|---|
-| Rows | kind, count, seed, region, real, employer | The generated rows | Row count |
+| Rows | kind, count (0 on Companies), seed, region, real, employer | The generated rows: on Companies, every company in the seed's order | Row count |
 | Sorted | rows key + sort + dir + name filter | The rows the filter keeps, in that order (references, not copies) | Row count |
 | Bodies | sorted key + format (not `html`) + zip | The finished body bytes | Bytes |
 
@@ -263,9 +272,10 @@ can't do.
   copyright and social icons, in that site's colors. A change there has to be
   copied here.
 - **Tabs** People, Companies, Names, as links, in that order, as faux-person-fx has them.
-- **Controls**, in faux-person-fx's order: Count, Region (names and people),
+- **Controls**, in faux-person-fx's order: Count (names and people), Region (names and people),
   Seed, a **Random** button that clears the seed, Real companies (companies
-  and people), Format, Zip file, Name starts with (companies), and **Generate**. Region and Real companies show only
+  and people), Format, Zip file, Name starts with (companies), and **Generate**,
+  which reads **Filter** on Companies, since it lists rather than generates. Count, Region and Real companies show only
   where they apply. Region lists Mixed, then faux-person's regions in
   alphabetical order of their descriptions (a sorted list only: faux-person's own
   order, which decides who a seed generates, is unchanged), each by its description from faux-person 0.6.0 (`South Korea`,
@@ -328,18 +338,18 @@ can't do.
   500, 1,000, 2,500 and 5,000, those up to `max-count` (just `max-count` when
   it's under 10), with 10 selected. **Close**, Escape or a click outside the dialog closes it.
   **Generate** closes it and submits a plain `GET` form to `/people` with
-  `count`, `employerSeed`, `employer` and `real`, which opens the People tab
+  `count`, `employer` and `real`, which opens the People tab
   with that many people working for the company. The page writes the dialog
-  with the page's seed and real setting; each row carries its position in
-  `data-employer`, which the script copies in when the row is clicked. A drag
+  with the page's real setting; each row carries its company's position among
+  every company in `data-employer`, which the script copies in when the row is clicked. A drag
   to select text doesn't open it. It needs the script; without it, the rows
   do nothing.
-- **One employer on the People page.** With `employerSeed` and `employer`, a
+- **One employer on the People page.** With `employer`, a
   line under the controls says "Everyone works for" the company, with a **Give
   each their own employer** link to the same people without them. The line
   sits on a yellow background, in light and dark, so it's seen; its link takes
   the line's text color, since the accent blue is too faint on yellow. The form
-  keeps both as hidden fields, and every link the page writes keeps them.
+  keeps the employer parameters as hidden fields, and every link the page writes keeps them.
 - **Other formats.** Filled buttons that change color on hover, linking to the
   same rows as CSV, pipe, tab-delimited and JSON, each in a zip file, and the
   cURL command for the CSV, with a Copy button. **Zip
@@ -524,12 +534,12 @@ instance. These were added; each can be dropped.
 
 | Test | Protects |
 |---|---|
-| `GenerationTest` | The same key gives equal rows from separate generators; people don't depend on today's date; parameters that don't apply can't split the cache; with an employer, every person works for the company the Companies page shows at that position, real or not, with an email at its domain and everything else unchanged, and the employer splits the people cache only |
-| `RowsRequestTest` | Defaults, the count limit, bad seeds, regions, sort keys, formats, pages and sizes are refused with the parameter named; the employer needs both its parameters and a position in range, and is ignored off the People page; the name filter is stripped, at most 100 characters, and ignored off Companies; settings that make no sense stop the app; the default rows per page comes from the settings, and must be a size the page offers |
+| `GenerationTest` | The same key gives equal rows from separate generators; people don't depend on today's date; parameters that don't apply can't split the cache; Companies are every company once, shuffled by the seed, with no count to split their cache; with an employer, every person works for the company at that position among every company, real or not, with an email at its domain and everything else unchanged, and the employer splits the people cache only |
+| `RowsRequestTest` | Defaults, the count limit, bad seeds, regions, sort keys, formats, pages and sizes are refused with the parameter named; a company employer is a position among every company, and a seed with it is refused as an old link; a person's employer needs its seed and a position in range; the employer is ignored off the People page; the name filter is stripped, at most 100 characters, and ignored off Companies; settings that make no sense stop the app; the default rows per page comes from the settings, and must be a size the page offers |
 | `ExporterTest` | CSV, pipe, tab and JSON bodies: quoting, line ends, escaping, the header row, no byte-order mark |
 | `CacheTest` | A repeat generates nothing; orders and formats share one generation; the ceilings hold; a restarted store makes the same bytes; one key generates once under concurrency; when every permit is taken a miss is refused and a hit is served; a zip is its own body, made once |
-| `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last, and past the last the name filter leaves; the name filter keeps only names that start with it, in any case, the page offers it on Companies only and its links keep it, it's ignored on Names, and it changes the ETag; `503` with `Retry-After` when busy; the ETag changes with the employer; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
-| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; Region's options are Mixed, then descriptions A to Z, and send the codes; People show DOB, Age and Region descriptions while downloads keep their columns; a People page's ETag changes by the day and is cached until midnight; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's seed and real setting, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
+| `RowsControllerTest` | Each format's status, type, file name and seed header; the same bytes and ETag for the same seed; `304`; `no-store` without a seed; `400` naming the parameter, as text and as the page; a page past the last, and past the last the name filter leaves; the name filter keeps only names that start with it, in any case, the page offers it on Companies only and its links keep it, it's ignored on Names, and it changes the ETag; `503` with `Retry-After` when busy; the ETag changes with the employer; Companies lists every company once, whatever the count; root, health, `404`, `405`; the cURL command's address; a zip holds the same file and NOTICE.txt and nothing else, every file links to NOTICE, the NOTICE credits GeoNames with its license and changes, a zip has its own ETag, and is the same bytes in any time zone |
+| `PageTest` | The page shows its seed and every link keeps it; pages hold the right slice; headers sort and reverse; Region and Real companies show only where they apply; Region's options are Mixed, then descriptions A to Z, and send the codes; People show DOB, Age and Region descriptions while downloads keep their columns; a People page's ETag changes by the day and is cached until midnight; one active tab; no inline script or style, on the error page too; the script's and stylesheet's addresses carry a hash of their content, and older addresses still load; the same page number and links above and below the table, in order; the site header and footer, on the HTML 400 page too; the data credit, on the HTML 400 page too; the version and build time, on the HTML 400 page too, and the build time in the ETag's version; the copy icon follows the seed, named and hidden until the script runs, and isn't on the error page; every format is offered once, in a zip; Native name is left off the page, not the download, when no row has one, and its cells carry `dir="auto"`; each Companies row carries the position of its own company, and only that page carries them and the dialog; the dialog reads Generate, a select, People, then Generate and Close, posts to the People page with the page's real setting and no seed, and offers only counts a request may ask for, 10 first; only People has the person dialog, with Copy, hidden until the script finds the clipboard, then Close, and no form; a People page with an employer shows it, keeps it in the form and every link, and links once to the same people without it; Companies has Filter in place of Generate and no Count, lists every company, and its links carry no count; the page and its error page have the About dialog, with the pom's version and faux-person version, when it was built, the links, the license and copyright, what it's built with and their licenses, the data credit and Close |
 | `BuildInfoTest` | A deployed build links its commit; a local one, or anything that isn't a hex commit, isn't linked; values Maven didn't fill in fall back |
 | `SecurityHeadersTest` | The headers on every response, error pages and redirects included |
 
