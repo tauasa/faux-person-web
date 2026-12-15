@@ -25,20 +25,21 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  /* tauasa.org's navy and gold, so the page matches the site around it. */
   :root {
-    --bg: #1b1d20;
-    --panel: #24272b;
-    --fg: #e6e6e3;
-    --muted: #a3a7ad;
-    --border: #3a3e44;
-    --accent: #6c9ef8;
-    --accent-hover: #b4cfff;
-    --accent-fg: #0f1114;
-    --stripe: #2a2e33;
-    --row-hover: #33415a;
+    --bg: #0f1c33;
+    --panel: #081020;
+    --fg: #eef2f8;
+    --muted: #b6c2d6;
+    --border: #3a4558;
+    --accent: #e6c86e;
+    --accent-hover: #f2dc9a;
+    --accent-fg: #0f1c33;
+    --stripe: #13233f;
+    --row-hover: #22385e;
     /* Lighter than the panel so the card stands off the table; its muted text stays above 4.5:1. */
-    --card: #363a41;
-    --card-border: #50555e;
+    --card: #172a4a;
+    --card-border: #3a4558;
     --error-bg: #4a1c18;
     --error-fg: #ffd9d4;
     --notice-bg: #463a0e;
@@ -93,6 +94,9 @@ a { color: var(--accent); }
 }
 .logo { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--site-fg); }
 .logo-mark { width: 36px; height: 36px; flex-shrink: 0; }
+/* The box takes the site's page color; the box and the T take its gold. */
+.logo-mark .logo-box { fill: var(--site-page); stroke: var(--site-accent); }
+.logo-mark .logo-bar { fill: var(--site-accent); }
 .logo-text { font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; }
 .nav-links { display: flex; gap: 2rem; list-style: none; margin: 0; padding: 0; }
 .nav-links a { text-decoration: none; color: var(--site-fg); font-size: 0.9rem; transition: color 0.2s; }
