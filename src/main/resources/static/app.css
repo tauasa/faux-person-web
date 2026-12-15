@@ -66,10 +66,10 @@ a { color: var(--accent); }
 
 /* tauasa.org's header and footer, in its colors whatever the browser's setting. */
 .site-header, .site-footer {
-  --site-bg: rgba(18, 20, 8, 0.96);
-  --site-page: #23270f;
-  --site-fg: #f3f1e7;
-  --site-muted: #c8c6b2;
+  --site-bg: rgba(8, 16, 32, 0.96);
+  --site-page: #0f1c33;
+  --site-fg: #eef2f8;
+  --site-muted: #b6c2d6;
   --site-accent: #e6c86e;
   --site-border: rgba(255, 255, 255, 0.18);
   /* The site's bar is translucent over its own page color; keep that color under it. */
