@@ -48,6 +48,7 @@ public enum Kind {
             Column.of(Person.class, "State", p -> p.address().state()),
             Column.of(Person.class, "Postal code", p -> p.address().postalCode()),
             Column.of(Person.class, "Country", p -> p.address().country()),
+            Column.of(Person.class, "Job title", Person::jobTitle),
             Column.of(Person.class, "Employer", p -> p.employer().name()),
             Column.of(Person.class, "Employer city", p -> p.employer().address().city()),
             Column.of(Person.class, "Employer state", p -> p.employer().address().state()),

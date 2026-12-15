@@ -33,7 +33,7 @@ Generation is faux-person's. The app adds no fields of its own.
 |---|---|---|---|
 | Names | `/names` | First name, Last name, Native name | Last name |
 | Companies | `/companies` | Name, City, State, Country, Domain | None: every company, shuffled by the seed |
-| People | `/people` | First name, Last name, Native name, Gender, Region, DOB, Age, Email, Phone, Street, City, State, Postal code, Country, Employer, Employer city, Employer state, Employer country, Employer domain | Last name |
+| People | `/people` | First name, Last name, Native name, Gender, Region, DOB, Age, Email, Phone, Street, City, State, Postal code, Country, Job title, Employer, Employer city, Employer state, Employer country, Employer domain | Last name |
 
 Each column has a key, its title in camelCase (`dateOfBirth`,
 `employerDomain`). The key names it in the `sort` parameter and in JSON.

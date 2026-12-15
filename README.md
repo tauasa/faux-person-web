@@ -169,9 +169,9 @@ the JSON keys.
 
 | Path | Column keys |
 |---|---|
-| `/names` | `firstName`, `lastName` |
-| `/companies` | `name`, `city`, `state`, `domain` |
-| `/people` | `firstName`, `lastName`, `gender`, `region`, `dateOfBirth`, `email`, `phone`, `street`, `city`, `state`, `postalCode`, `country`, `employer`, `employerCity`, `employerState`, `employerDomain` |
+| `/names` | `firstName`, `lastName`, `nativeName` |
+| `/companies` | `name`, `city`, `state`, `country`, `domain` |
+| `/people` | `firstName`, `lastName`, `nativeName`, `gender`, `region`, `dateOfBirth`, `email`, `phone`, `street`, `city`, `state`, `postalCode`, `country`, `jobTitle`, `employer`, `employerCity`, `employerState`, `employerCountry`, `employerDomain` |
 
 The files have no age column: an age changes with the date, and the same seed
 must give the same file on any day. For the same reason, dates of birth are
