@@ -403,7 +403,9 @@ can't do.
   is written in the template: a change to the dependencies has to change it.
   **Close**, Escape or a click outside closes it. Without the script, the
   version stays text.
-- **Light and dark** follow the browser's `prefers-color-scheme`.
+- **Light and dark** follow the browser's `prefers-color-scheme`. Dark uses
+  tauasa.org's colors: its navy page and panels, and its gold for links and
+  buttons.
 
 faux-person-fx shows a record dialog on double-click. Here a click does that
 on People and Companies, and on Names a row's card does it for mouse users,
