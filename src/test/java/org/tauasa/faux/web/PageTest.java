@@ -330,7 +330,7 @@ class PageTest extends HttpTest {
     void nativeNameIsLeftOffThePageWhenNoRowHasOne() {
         String html = get("/people?count=30&seed=3&region=WESTERN").body();
         assertFalse(html.contains(">Native name<"), "Western names have no native script");
-        assertEquals(18, rows(html).get(0).size(), "every column but Native name, Age included");
+        assertEquals(19, rows(html).get(0).size(), "every column but Native name, Age included");
         String csv = get("/people?count=30&seed=3&region=WESTERN&format=csv").body();
         assertTrue(csv.startsWith("First name,Last name,Native name,"), "downloads keep every column");
     }

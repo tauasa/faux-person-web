@@ -86,6 +86,7 @@ class GenerationTest {
                 assertEquals(before.name(), hired.name());
                 assertEquals(before.dateOfBirth(), hired.dateOfBirth());
                 assertEquals(before.address(), hired.address());
+                assertEquals(before.jobTitle(), hired.jobTitle());
                 assertEquals(before.email().substring(0, before.email().indexOf('@')),
                         hired.email().substring(0, hired.email().indexOf('@')));
             }
@@ -107,11 +108,11 @@ class GenerationTest {
     @Test
     void agesAreOnThePageButNotInTheDownloadsBecauseTheyChangeWithTheDate() {
         assertEquals(List.of("firstName", "lastName", "nativeName", "gender", "region", "dateOfBirth", "age", "email",
-                "phone", "street", "city", "state", "postalCode", "country", "employer", "employerCity",
+                "phone", "street", "city", "state", "postalCode", "country", "jobTitle", "employer", "employerCity",
                 "employerState", "employerCountry", "employerDomain"),
                 Kind.PEOPLE.columns().stream().map(Column::key).toList());
         assertEquals(List.of("firstName", "lastName", "nativeName", "gender", "region", "dateOfBirth", "email",
-                "phone", "street", "city", "state", "postalCode", "country", "employer", "employerCity",
+                "phone", "street", "city", "state", "postalCode", "country", "jobTitle", "employer", "employerCity",
                 "employerState", "employerCountry", "employerDomain"),
                 Kind.PEOPLE.exportedColumns().stream().map(Column::key).toList());
     }

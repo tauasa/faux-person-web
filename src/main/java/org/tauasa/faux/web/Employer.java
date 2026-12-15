@@ -76,7 +76,7 @@ public record Employer(long seed, int position, boolean fromPeople, Region regio
     public List<Person> hire(List<Person> people, boolean real) {
         Company company = company(real);
         return people.stream().map(p -> new Person(p.name(), p.gender(), p.region(), p.dateOfBirth(),
-                emailAt(p.email(), company.domain()), p.phone(), p.address(), company)).toList();
+                emailAt(p.email(), company.domain()), p.phone(), p.address(), company, p.jobTitle())).toList();
     }
 
     /** {@code jo.lee12@acme.example} at {@code hartwall.example}: {@code jo.lee12@hartwall.example}. */
