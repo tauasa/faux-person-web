@@ -22,7 +22,7 @@
   <p class="error-code" th:text="${code}">404</p>
   <th:block th:case="404">
     <h2>Page not found</h2>
-    <p>There's nothing at this address. The generator is on the People, Companies and Names pages.</p>
+    <p>There's nothing at this address. The generator is on the People, Companies, Venues and Names pages.</p>
   </th:block>
   <th:block th:case="405">
     <h2>Method not allowed</h2>
@@ -45,6 +45,7 @@
   <nav class="error-links" aria-label="Pages">
     <a th:href="@{/people}">People</a>
     <a th:href="@{/companies}">Companies</a>
+    <a th:href="@{/venues}">Venues</a>
     <a th:href="@{/names}">Names</a>
   </nav>
 </div>

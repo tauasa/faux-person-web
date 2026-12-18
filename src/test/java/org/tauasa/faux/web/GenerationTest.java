@@ -28,7 +28,8 @@ class GenerationTest {
         RowsKey key = new RowsKey(kind, 200, 42L, Region.JPN, true);
         List<?> first = kind.generate(key);
         List<?> second = kind.generate(key);
-        assertEquals(kind.usesCount() ? 200 : Kind.allCompanies(true).size(), first.size());
+        int every = kind == Kind.VENUES ? Kind.allVenues(true).size() : Kind.allCompanies(true).size();
+        assertEquals(kind.usesCount() ? 200 : every, first.size());
         assertEquals(first, second);
         // And byte for byte once written out.
         assertEquals(new String(Exporter.bytes(kind.columns(), first, Format.JSON)),
@@ -174,5 +175,35 @@ class GenerationTest {
     void companiesHaveNoCountSoItCannotSplitTheirCache() {
         assertEquals(new RowsKey(Kind.COMPANIES, 0, 1L, null, false),
                 new RowsKey(Kind.COMPANIES, 500, 1L, null, false));
+    }
+
+    @Test
+    void venuesAreEveryVenueOnceShuffledByTheSeed() {
+        for (boolean real : new boolean[] {false, true}) {
+            List<?> shuffled = Kind.VENUES.generate(new RowsKey(Kind.VENUES, 0, 8L, null, real));
+            List<org.tauasa.faux.model.Venue> all = Kind.allVenues(real);
+            assertEquals(all.size(), shuffled.size(), "every venue");
+            assertEquals(java.util.Set.copyOf(all), java.util.Set.copyOf(shuffled), "each once");
+            assertNotEquals(all, shuffled, "not in the data's order");
+            assertEquals(shuffled, Kind.VENUES.generate(new RowsKey(Kind.VENUES, 0, 8L, null, real)));
+            assertNotEquals(shuffled, Kind.VENUES.generate(new RowsKey(Kind.VENUES, 0, 9L, null, real)));
+        }
+        assertTrue(Kind.allVenues(false).size() >= 10_000, "faux-person 0.10.0's venues");
+        assertTrue(Kind.allVenues(false).stream().allMatch(v -> v.name().endsWith(" [faux]")), "marked unless real");
+        assertTrue(Kind.allVenues(true).stream().noneMatch(v -> v.name().endsWith(" [faux]")));
+        // No region and no count, so neither can split the cache.
+        assertEquals(new RowsKey(Kind.VENUES, 0, 1L, null, false),
+                new RowsKey(Kind.VENUES, 500, 1L, org.tauasa.faux.model.Region.JPN, false));
+    }
+
+    @Test
+    void aVenuesCapacityShowsWithThousandsAndEmptyWhenUnknown() {
+        Column capacity = Kind.VENUES.column("capacity").orElseThrow();
+        org.tauasa.faux.model.Address a = new org.tauasa.faux.model.Address("", "Paris", "", "", "FR");
+        var big = new org.tauasa.faux.model.Venue("Hall", "arena", "", a, 48.8, 2.3, "", 19500);
+        var unknown = new org.tauasa.faux.model.Venue("Salle", "theatre", "", a, 48.8, 2.3, "", 0);
+        assertEquals("19,500", capacity.shownOf(big));
+        assertEquals(19500, capacity.valueOf(big), "the downloads keep the number");
+        assertEquals("", capacity.shownOf(unknown));
     }
 }

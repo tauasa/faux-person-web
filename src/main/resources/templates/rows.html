@@ -13,7 +13,7 @@
 <main class="page">
 <div class="top">
   <h1>Faux Person Generator</h1>
-  <p class="tagline">Random names, companies and people generated with the
+  <p class="tagline">Random names, companies, venues and people generated with the
     <a href="https://github.com/tauasa/faux-person">faux-person</a> library. Same seed, same rows.
     Source code: <a href="https://github.com/tauasa/faux-person-web">faux-person-web</a>.
   </p>
@@ -43,9 +43,10 @@
              placeholder="random" th:value="${view.form().seed()}">
       <datalist id="seed-history"></datalist>
     </label>
-    <button type="button" id="random" hidden th:title="${view.form().usesCount()} ? 'Clear the seed, so Generate picks a new one' : 'Clear the seed, so Filter shuffles the companies again'">Random</button>
+    <button type="button" id="random" hidden th:title="${view.form().usesCount()} ? 'Clear the seed, so Generate picks a new one' : (${view.kind().path() == 'venues'} ? 'Clear the seed, so Filter shuffles the venues again' : 'Clear the seed, so Filter shuffles the companies again')">Random</button>
     <label class="check" th:if="${view.form().usesReal()}">
-      <input type="checkbox" name="real" value="true" th:checked="${view.form().real()}"> Real companies
+      <input type="checkbox" name="real" value="true" th:checked="${view.form().real()}">
+      <th:block th:text="${view.kind().path() == 'venues' ? 'Real venues' : 'Real companies'}">Real companies</th:block>
     </label>
     <label>Format
       <select name="format" id="format">
