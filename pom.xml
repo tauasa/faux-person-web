@@ -13,7 +13,7 @@
 
   <groupId>org.tauasa</groupId>
   <artifactId>faux-person-web</artifactId>
-  <version>1.6.1-SNAPSHOT</version>
+  <version>1.7.0</version>
   <packaging>jar</packaging>
 
   <name>faux-person-web</name>
