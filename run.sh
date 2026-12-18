@@ -34,7 +34,7 @@ for arg in "$@"; do
 done
 
 if ! command -v java >/dev/null 2>&1; then
-  echo "java not found. Install JDK 17 or later and put it on PATH." >&2
+  echo "java not found. Install JDK 21 or later and put it on PATH." >&2
   exit 1
 fi
 # With no JDK, macOS's java stub fails here; || true lets the check below say so.
@@ -42,8 +42,8 @@ fi
 version=$(java -version 2>&1 | sed -n 's/.*version "\([^"]*\)".*/\1/p' | head -n 1) || true
 major=${version%%.*}
 [ "$major" = "1" ] && major=$(echo "$version" | cut -d. -f2)
-if ! [ "$major" -ge 17 ] 2>/dev/null; then
-  echo "java on PATH is version ${version:-unknown}; faux-person-web needs 17 or later." >&2
+if ! [ "$major" -ge 21 ] 2>/dev/null; then
+  echo "java on PATH is version ${version:-unknown}; faux-person-web needs 21 or later." >&2
   exit 1
 fi
 

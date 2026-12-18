@@ -17,12 +17,14 @@ domain=apps.tauasa.org
 
 log() { echo "[install] $*"; }
 
-# 1. Packages: Java, nginx and certbot. Installed once.
-if ! command -v java >/dev/null || ! command -v nginx >/dev/null || ! command -v certbot >/dev/null; then
+# 1. Packages: Java 21, nginx and certbot. Installed once, and Java again when the host's is older than 21.
+java_major() { java -version 2>&1 | awk -F'"' '/version/ {split($2, v, "."); print v[1]; exit}'; }
+if ! command -v java >/dev/null || ! [ "$(java_major)" -ge 21 ] 2>/dev/null \
+    || ! command -v nginx >/dev/null || ! command -v certbot >/dev/null; then
   log "installing packages"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -q
-  apt-get install -y -q openjdk-17-jre-headless nginx certbot
+  apt-get install -y -q openjdk-21-jre-headless nginx certbot
   rm -f /etc/nginx/sites-enabled/default
 fi
 

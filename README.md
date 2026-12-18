@@ -251,7 +251,7 @@ cases, wait a moment and retry; with cURL, `--retry 3` does it for you on
 
 ## Run it yourself
 
-Needs JDK 17 or later and Maven.
+Needs JDK 21 or later and Maven.
 
 ```bash
 ./run.sh                      # builds the jar if needed, then starts the app
