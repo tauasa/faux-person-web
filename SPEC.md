@@ -1,6 +1,6 @@
 # faux-person-web: spec
 
-A Spring Boot web app that generates random names, companies and people with
+A Spring Boot web app that generates random names, companies, venues and people with
 [faux-person](https://github.com/tauasa/faux-person), for a browser or for
 cURL. It is the web counterpart of
 [faux-person-fx](https://github.com/tauasa/faux-person-fx): the same three
@@ -18,7 +18,7 @@ It runs on one EC2 instance behind nginx, at
 | Nothing written to disk | Results live only in memory. No temp files, no disk cache in nginx. A restart empties the cache |
 | Idempotent | On one release of the app, the same inputs, seed included, give byte-for-byte the same output, on any day, before and after a restart |
 | Cached | Once made, a result is served from memory without generating it again |
-| Bounded | At most `faux.web.max-count` rows a request (default 5,000), 100 by default, except Companies, which lists faux-person's companies, a fixed list of about 8,000. The cache has a ceiling, and only a few cache misses are built at once |
+| Bounded | At most `faux.web.max-count` rows a request (default 5,000), 100 by default, except Companies and Venues, which list faux-person's companies and venues, fixed lists of about 8,000 and 18,000. The cache has a ceiling, and only a few cache misses are built at once |
 
 **Why "on one release".** A release can change the output: a fix to an export
 format, or a newer faux-person. So the promise holds per release, and every
@@ -33,6 +33,7 @@ Generation is faux-person's. The app adds no fields of its own.
 |---|---|---|---|
 | Names | `/names` | First name, Last name, Native name | Last name |
 | Companies | `/companies` | Name, City, State, Country, Domain | None: every company, shuffled by the seed |
+| Venues | `/venues` | Name, Kind, Street, City, State, Postal code, Country, Latitude, Longitude, Website, Capacity, Description | None: every venue, shuffled by the seed |
 | People | `/people` | First name, Last name, Native name, Gender, Region, DOB, Age, Email, Phone, Street, City, State, Postal code, Country, Job title, Employer, Employer city, Employer state, Employer country, Employer domain | Last name |
 
 Each column has a key, its title in camelCase (`dateOfBirth`,
@@ -90,14 +91,14 @@ downloads have the column at all.
 | `count` | 1 to `faux.web.max-count` | `faux.web.default-count` (100) | names, people |
 | `seed` | any `long` | none: a random seed is chosen | all |
 | `region` | `MIXED` or a faux-person `Region` name, any case | `MIXED` | names, people |
-| `real` | `true` or `false` | `false`: employers are `[faux]` under `.example` | companies, people |
+| `real` | `true` or `false` | `false`: employers, and venues, are `[faux]` under `.example` | companies, venues, people |
 | `format` | `html`, `csv`, `psv`, `tsv`, `json` | `html` | all |
 | `zip` | `true` or `false` | `false` | every format but `html` |
 | `sort` | a column key | the kind's default column | all |
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 to the last page | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | `faux.web.default-size` (25) | `html` only |
-| `name` | at most 100 characters, stripped; blank means none | none: every row | companies |
+| `name` | at most 100 characters, stripped; blank means none | none: every row | companies, venues |
 | `employer` | 1 to the number of companies; with `employerFrom=people`, 1 to `faux.web.max-count` | none: each person has their own employer | people |
 | `employerFrom` | `companies` or `people`; only with `employer` | `companies` | people |
 | `employerSeed` | any `long`; only with `employerFrom=people`, and then needed | none | people |
@@ -133,6 +134,14 @@ the rows key and the ETag. Only numbers cross the request, so no text from a
 client reaches a row. A person's employer without its seed, a seed without
 `employerFrom=people`, or a position out of range is a `400`.
 
+**Venues.** From faux-person 0.10.0, the Venues page lists every venue
+faux-person has (`VenueGenerator.all()`), each once, shuffled by the seed as
+Companies is, with the same name filter and no count or region. `real` gives
+real venue names and websites; off, each name ends in `[faux]` and each
+website is under `.example`. Capacity shows with thousands separators and is
+empty where faux-person has none; the downloads have the number, 0 where
+unknown. A venue row opens no dialog: nobody works at a venue.
+
 **The name filter.** On Companies, `name` keeps only the companies whose name
 starts with it, compared without regard to case (`ora` keeps `Oracle`). A
 company keeps its position among every company, so its dialog still names it
@@ -162,7 +171,7 @@ staging). All `GET`.
 | Route | Returns | Public because |
 |---|---|---|
 | `/` | `302` to `/people` | It only redirects |
-| `/names`, `/companies`, `/people` | The rows, in the requested format | The app's purpose: synthetic data for anyone. It holds no real or stored data |
+| `/names`, `/companies`, `/venues`, `/people` | The rows, in the requested format | The app's purpose: synthetic data for anyone. It holds no real or stored data |
 | `/health` | `200 ok`, plain text | nginx and the deploy smoke test check it. It reveals nothing |
 
 Anything else is `404`. Every other method is `405`. When the app is too busy
@@ -173,7 +182,7 @@ page for every 4xx and 5xx, `error.html`, which Spring Boot's error controller
 renders. It has tauasa.org's header and footer and the stylesheet, a heading
 for the status (Page not found for `404`, Method not allowed for `405`, Busy
 for `503`, Something went wrong for any other 5xx, the status's reason for any
-other 4xx), a sentence on what to do, and links to People, Companies and
+other 4xx), a sentence on what to do, and links to People, Companies, Venues and
 Names. It never repeats the request's path, the exception or its message, and
 has no script. Anything else, such as cURL, keeps a short answer: Spring Boot's
 JSON (`status`, `error`, `path`, with no message or trace) for a `404`, `405`
@@ -290,7 +299,7 @@ can't do.
   copyright and social icons, in that site's colors. They live once, in
   `templates/fragments/site.html`, which this page and the error page include.
   A change there has to be copied here.
-- **Tabs** People, Companies, Names, as links, in that order, as faux-person-fx has them.
+- **Tabs** People, Companies, Venues, Names, as links, in that order, as faux-person-fx has them.
 - **Controls**, in faux-person-fx's order: Count (names and people), Region (names and people),
   Seed, a **Random** button that clears the seed, Real companies (companies
   and people), Format, Zip file, Name starts with (companies), and **Generate**,
@@ -313,7 +322,7 @@ can't do.
   check mark for a moment. Like the cURL Copy button, it shows only with the
   script and where the browser offers clipboard access.
 - **Seed history.** The seed box offers the seeds this browser used before,
-  newest first: up to 20 each for Names, Companies and People. The script
+  newest first: up to 20 each for Names, Companies, Venues and People. The script
   keeps them in the browser's `localStorage`. The server never sees the list.
 - **A person's dialog**, on People. A row under the mouse is highlighted, and
   the pointer shows it can be clicked. Clicking it, or Enter or Space on it

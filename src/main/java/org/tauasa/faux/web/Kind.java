@@ -12,10 +12,12 @@ import java.util.Random;
 import org.tauasa.faux.CompanyGenerator;
 import org.tauasa.faux.NameGenerator;
 import org.tauasa.faux.PersonGenerator;
+import org.tauasa.faux.VenueGenerator;
 import org.tauasa.faux.model.Company;
 import org.tauasa.faux.model.Name;
 import org.tauasa.faux.model.NativeName;
 import org.tauasa.faux.model.Person;
+import org.tauasa.faux.model.Venue;
 
 /**
  * What a page generates: its path, its columns, which parameters apply to it,
@@ -81,6 +83,41 @@ public enum Kind {
             List<Company> shuffled = new ArrayList<>(allCompanies(key.real()));
             // java.util.Random's sequence is fixed by its specification, so a seed gives the same
             // order on any JVM.
+            Collections.shuffle(shuffled, new Random(key.seed()));
+            return shuffled;
+        }
+
+        @Override
+        public boolean filtersByName() {
+            return true;
+        }
+
+        @Override
+        public boolean usesCount() {
+            return false;
+        }
+    },
+
+    // Every venue once, shuffled by the seed, as Companies is: a list to browse and filter. The real
+    // switch gives real venue names and websites; off, each is marked as a company is.
+    VENUES("venues", "Venues", false, true, null, List.of(
+            Column.of(Venue.class, "Name", Venue::name),
+            Column.of(Venue.class, "Kind", Venue::kind),
+            Column.of(Venue.class, "Street", v -> v.address().street()),
+            Column.of(Venue.class, "City", v -> v.address().city()),
+            Column.of(Venue.class, "State", v -> v.address().state()),
+            Column.of(Venue.class, "Postal code", v -> v.address().postalCode()),
+            Column.of(Venue.class, "Country", v -> v.address().country()),
+            Column.of(Venue.class, "Latitude", Venue::latitude),
+            Column.of(Venue.class, "Longitude", Venue::longitude),
+            Column.of(Venue.class, "Website", Venue::website),
+            // 0 means the data doesn't say: the table shows it empty, and it sorts first.
+            Column.of(Venue.class, "Capacity", Venue::capacity)
+                    .shown(Venue.class, v -> v.capacity() == 0 ? "" : String.format("%,d", v.capacity())),
+            Column.of(Venue.class, "Description", Venue::description))) {
+        @Override
+        List<?> generate(RowsKey key) {
+            List<Venue> shuffled = new ArrayList<>(allVenues(key.real()));
             Collections.shuffle(shuffled, new Random(key.seed()));
             return shuffled;
         }
@@ -178,7 +215,7 @@ public enum Kind {
         return usesRegion;
     }
 
-    /** Whether the real-companies parameter applies. */
+    /** Whether the real parameter applies: real company names on People and Companies, real venues on Venues. */
     public boolean usesReal() {
         return usesReal;
     }
@@ -188,7 +225,7 @@ public enum Kind {
         return false;
     }
 
-    /** Whether the {@code count} parameter applies. Companies shows every company, so it has no count. */
+    /** Whether the {@code count} parameter applies. Companies and Venues show every one, so they have no count. */
     public boolean usesCount() {
         return true;
     }
@@ -205,6 +242,17 @@ public enum Kind {
     private static final class AllCompanies {
         static final List<Company> REAL = CompanyGenerator.builder().realCompanies(true).build().all();
         static final List<Company> MARKED = CompanyGenerator.builder().realCompanies(false).build().all();
+    }
+
+    /** Every venue faux-person has, once each, in its data's order, marked unless {@code real}. */
+    public static List<Venue> allVenues(boolean real) {
+        return real ? AllVenues.REAL : AllVenues.MARKED;
+    }
+
+    /** Made on first use, once. */
+    private static final class AllVenues {
+        static final List<Venue> REAL = VenueGenerator.builder().realVenues(true).build().all();
+        static final List<Venue> MARKED = VenueGenerator.builder().realVenues(false).build().all();
     }
 
     /** Whether the {@code name} filter applies: only rows whose name starts with it. */
@@ -248,7 +296,7 @@ public enum Kind {
         return column.key().equals("age");
     }
 
-    /** The column the table opens sorted by, or {@code null} for the order generated (Companies). */
+    /** The column the table opens sorted by, or {@code null} for the order generated (Companies, Venues). */
     public Column defaultSort() {
         return defaultSort == null ? null : column(defaultSort).orElseThrow();
     }

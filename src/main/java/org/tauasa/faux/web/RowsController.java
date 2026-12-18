@@ -65,7 +65,7 @@ public class RowsController {
     }
 
     /** Public: the app's purpose, synthetic rows for anyone. */
-    @GetMapping("/{kind:names|companies|people}")
+    @GetMapping("/{kind:names|companies|venues|people}")
     public Object rows(@PathVariable("kind") String path, @RequestParam Map<String, String> params,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             HttpServletResponse response) {

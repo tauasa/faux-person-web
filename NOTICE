@@ -9,16 +9,19 @@ gives the detail. The page credits them under every table.
 
 1. Wikidata (https://www.wikidata.org), CC0 1.0: given and family names,
    their spellings in their own scripts, company names, headquarters,
-   countries and official websites, and the names and locations of streets
-   outside the US.
+   countries and official websites, the names and locations of streets
+   outside the US, and event venues' names, kinds, descriptions, locations,
+   street addresses, postal codes, websites and capacities.
 
 2. GeoNames (https://www.geonames.org), licensed under the Creative Commons
    Attribution 4.0 License (https://creativecommons.org/licenses/by/4.0/):
    the city and state for each ZIP code, company headquarters resolved to a
-   city, and the city and postal code nearest each street outside the US.
+   city, the city and postal code nearest each street outside the US, and
+   the city, and in the US the state, each venue is in.
    Changes: places were sampled per state, joined to postal codes, and
    reduced to name, state and one ZIP code; outside the US, reduced to a
-   place name and one postal code per street.
+   place name and one postal code per street; for venues, reduced to a place
+   name and, in the US, a state code.
 
 3. US Census Bureau, TIGER/Line Shapefiles 2024, Address Features (ADDRFEAT).
    A work of the US Government, not subject to copyright in the United States.

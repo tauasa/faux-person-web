@@ -555,12 +555,33 @@ class PageTest extends HttpTest {
     }
 
     @Test
-    void theTabsRunPeopleCompaniesNames() {
+    void theTabsRunPeopleCompaniesVenuesNames() {
         String html = get("/names?count=5&seed=1").body();
         int people = html.indexOf(">People</a>");
         int companies = html.indexOf(">Companies</a>");
+        int venues = html.indexOf(">Venues</a>");
         int names = html.indexOf(">Names</a>");
-        assertTrue(people >= 0 && people < companies && companies < names, "People, Companies, Names");
+        assertTrue(people >= 0 && people < companies && companies < venues && venues < names,
+                "People, Companies, Venues, Names");
+    }
+
+    @Test
+    void venuesListEveryVenueWithARealVenuesSwitchAFilterAndNoDialog() {
+        String html = get("/venues?seed=5").body();
+        String form = between(html, "<form class=\"controls\"", "</form>");
+        assertFalse(form.contains("name=\"count\"") || form.contains("name=\"region\""), form);
+        assertTrue(form.contains(">Filter</button>") && form.contains("Real venues") && !form.contains("Real companies"),
+                form);
+        assertTrue(html.contains("of <span>" + String.format("%,d", Kind.allVenues(false).size()) + "</span>"),
+                "every venue, paged");
+        assertFalse(html.contains("data-employer") || html.contains("company-dialog"), "no one works at a venue");
+        assertTrue(html.contains(" [faux]"), "marked by default");
+        String real = get("/venues?seed=5&real=true").body();
+        assertFalse(real.contains(" [faux]"), "real venues are as they are");
+        List<List<String>> some = rows(get("/venues?seed=5&name=Madison&real=true").body());
+        assertTrue(some.stream().anyMatch(r -> r.get(0).equals("Madison Square Garden")), some.toString());
+        assertTrue(some.stream().allMatch(r -> r.get(0).startsWith("Madison")), "the filter applies");
+        assertEquals(200, get("/venues?seed=5&format=csv").statusCode());
     }
 
     @Test

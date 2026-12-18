@@ -1,9 +1,9 @@
 # faux-person-web
 
-A web app that generates random names, companies and people with
+A web app that generates random names, companies, venues and people with
 [faux-person](https://github.com/tauasa/faux-person), in your browser or from
 cURL. It's the web counterpart of the
-[faux-person-fx](https://github.com/tauasa/faux-person-fx) desktop app: the same three kinds, the same controls, the same columns.
+[faux-person-fx](https://github.com/tauasa/faux-person-fx) desktop app: the same four kinds, the same controls, the same columns.
 
 **Try it here: https://apps.tauasa.org/faux-person-web**
 
@@ -21,7 +21,7 @@ cURL. It's the web counterpart of the
 ## In a browser
 
 1. Open https://apps.tauasa.org/faux-person-web. It opens on **People**; the
-   tabs switch to **Companies** or **Names**.
+   tabs switch to **Companies**, **Venues** or **Names**.
 2. Set the controls:
    - **Count** (names and people): how many rows: 10, 25, 50, 100, 250, 500,
      1,000, 2,500 or 5,000, the same choices as the company dialog. 100 to
@@ -30,23 +30,32 @@ cURL. It's the web counterpart of the
      listed by name in alphabetical order (**Israel**, **North Africa**,
      **South Korea**), after **Mixed**, which draws from all of them.
    - **Seed**: leave it blank for new random rows, or type a whole number to
-     get the rows that number always gives. On Companies it sets the order
-     the companies are shuffled into.
+     get the rows that number always gives. On Companies and Venues it sets
+     the order they're shuffled into.
    - **Real companies** (companies and people): real employer names and email
      domains. Left off, employers are marked `[faux]` and live under
-     `.example`, which never delivers mail.
+     `.example`, which never delivers mail. On Venues it's **Real venues**:
+     real venue names and websites, or, left off, `[faux]` names and websites
+     under `.example`.
    - **Format**: **HTML** shows the table. **CSV**, **Pipe-delimited**,
      **Tab-delimited** and **JSON** open or download every row as a file.
-   - **Name starts with** (companies): only the companies whose name starts
-     with what you type, in any case, so `ora` keeps Oracle. Left blank, every
-     company shows.
-3. Press **Generate**, or **Filter** on Companies.
+   - **Name starts with** (companies and venues): only the rows whose name
+     starts with what you type, in any case, so `ora` keeps Oracle. Left
+     blank, every row shows.
+3. Press **Generate**, or **Filter** on Companies and Venues.
 
 **Companies** lists every company faux-person has, about 8,000, each once,
 shuffled into a random order, 25 to a page. It has no Count: type the start
 of a name in **Name starts with** and press **Filter** to narrow the list, or
 click a column header to sort it. **Random** then **Filter** shuffles it again.
 When no company matches, the page says **No Matches**.
+
+**Venues** works the same way for faux-person's 18,073 event venues in the
+Americas, Europe and Asia: convention centers, arenas, concert halls,
+theatres and the like, with their street where the data has one, city,
+state (US only), postal code, country, coordinates, website, capacity and a
+short description. A capacity the data doesn't give shows empty, and is 0 in
+the files.
 
 The table shows 25 rows per page to start. Click a column header to sort by it, and
 again to reverse it. The page links are above and below the table, on the
@@ -74,7 +83,7 @@ each their own employer** shows the same people with their usual employers.
 **Getting the same rows again.** After you generate, the seed box shows the
 seed behind the rows on screen. Press **Generate** again and you get the same
 rows; press **Random** first to clear it for new ones. Click the seed box to
-pick a seed you used before: up to 20 each for Names, Companies and People.
+pick a seed you used before: up to 20 each for Names, Companies, Venues and People.
 That list stays in this browser and is never sent to the server. The icon
 after the seed above the table copies it.
 
@@ -134,19 +143,19 @@ curl 'https://apps.tauasa.org/faux-person-web/people?count=20&format=csv&seed=-3
 | `count` | 1 to 5,000 | 100 | names, people |
 | `seed` | any whole number from -9223372036854775808 to 9223372036854775807 | a random one | all |
 | `region` | `MIXED`, or one of `WESTERN`, `ASIA`, `RUS`, `ROK`, `MEX`, `IRN`, `HEB`, `PSE`, `JPN`, `PHL`, `VNM`, `THA`, `NAF`, `CAF`, `SAF`, `BRA`, `GBR`, `FRA`, `ESP`, `PRT`, `GRC`, `NOR`, `SWE`, `FIN` (any case) | `MIXED` | names, people |
-| `real` | `true`, `false` | `false` | companies, people |
+| `real` | `true`, `false` | `false` | companies, venues, people |
 | `format` | `html`, `csv`, `psv`, `tsv`, `json` | `html` | all |
 | `zip` | `true`, `false` | `false` | every format but `html` |
-| `sort` | a column key (below) | `lastName` (names, people); none on companies, which keeps the seed's shuffled order | all |
+| `sort` | a column key (below) | `lastName` (names, people); none on companies and venues, which keep the seed's shuffled order | all |
 | `dir` | `asc`, `desc` | `asc` | all |
 | `page` | 1 or more | 1 | `html` only |
 | `size` | 25, 50, 100, 250 | 25 | `html` only |
-| `name` | up to 100 characters: only rows whose name starts with it, in any case | none: every row | companies |
+| `name` | up to 100 characters: only rows whose name starts with it, in any case | none: every row | companies, venues |
 | `employer` | One company's position among every company, from 1, in faux-person's order | none: each person has their own employer | people |
 | `employerFrom`, `employerSeed` and `employerRegion` | `employerFrom=people` makes `employer` a person's employer: that person's position, 1 to 5,000, among the people of seed `employerSeed` and `employerRegion` (`MIXED` or a code) | `companies` | people |
 
 A parameter that doesn't apply is ignored, so `region` does nothing on
-`/companies`.
+`/companies` or `/venues`.
 
 **Everyone at one company.** `employer=3` is the third of faux-person's
 companies, in its own order (whatever order the Companies page shows them in),
@@ -171,6 +180,7 @@ the JSON keys.
 |---|---|
 | `/names` | `firstName`, `lastName`, `nativeName` |
 | `/companies` | `name`, `city`, `state`, `country`, `domain` |
+| `/venues` | `name`, `kind`, `street`, `city`, `state`, `postalCode`, `country`, `latitude`, `longitude`, `website`, `capacity`, `description` |
 | `/people` | `firstName`, `lastName`, `nativeName`, `gender`, `region`, `dateOfBirth`, `email`, `phone`, `street`, `city`, `state`, `postalCode`, `country`, `jobTitle`, `employer`, `employerCity`, `employerState`, `employerCountry`, `employerDomain` |
 
 The files have no age column: an age changes with the date, and the same seed
@@ -212,7 +222,7 @@ When the app is busy, a file request gets `503 Service Unavailable` with
 `Retry-After: 2`: wait that many seconds and try again. An address that
 doesn't exist gets `404`, and a method other than `GET` gets `405`, each as
 short JSON. In a browser, each of these shows the site's own error page, with
-links back to People, Companies and Names.
+links back to People, Companies, Venues and Names.
 
 **Caching.** A response for a request with a seed doesn't change while the same
 release is running, so it carries an `ETag` and `Cache-Control: public,
