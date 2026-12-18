@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       # Maven's downloads are kept between runs, keyed on pom.xml and the month. When
       # pom.xml changes, as every version bump does, the restore key starts from main's
       # last copy, so Maven fetches only what's new and Central doesn't throttle us
