@@ -18,7 +18,7 @@ It runs on one EC2 instance behind nginx, at
 | Nothing written to disk | Results live only in memory. No temp files, no disk cache in nginx. A restart empties the cache |
 | Idempotent | On one release of the app, the same inputs, seed included, give byte-for-byte the same output, on any day, before and after a restart |
 | Cached | Once made, a result is served from memory without generating it again |
-| Bounded | At most `faux.web.max-count` rows a request (default 5,000), 100 by default, except Companies and Venues, which list faux-person's companies and venues, fixed lists of about 8,000 and 18,000. The cache has a ceiling, and only a few cache misses are built at once |
+| Bounded | At most `faux.web.max-count` rows a request (default 5,000), 100 by default, except Companies and Venues, which list faux-person's companies and venues, fixed lists of about 20,000 and 18,000. The cache has a ceiling, and only a few cache misses are built at once |
 
 **Why "on one release".** A release can change the output: a fix to an export
 format, or a newer faux-person. So the promise holds per release, and every
@@ -55,8 +55,10 @@ over $2.4 billion in revenue, so about half of `WESTERN` people now work and
 live in the US, and emails spell out letters such as ø and ł (bjorn, not
 bjrn). Both change what a seed gives: its employers, emails and some
 addresses. faux-person 0.8.0 adds `CompanyGenerator.all()`, which the
-Companies page lists, and changes no seed's output. Like any
-column, these are in the table, the row's card and every download.
+Companies page lists, and changes no seed's output. faux-person 1.0.0 has
+20,000 companies in place of 8,000, half of them in the US, with Dutch ones
+for the first time, so it changes every seed's employers and emails, and some
+addresses. Like any column, these are in the table, the row's card and every download.
 
 The page's table leaves Native name out when no row in the whole result has
 one, such as Western names, so the column doesn't come and go between pages.

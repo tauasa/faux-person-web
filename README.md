@@ -44,7 +44,7 @@ cURL. It's the web counterpart of the
      blank, every row shows.
 3. Press **Generate**, or **Filter** on Companies and Venues.
 
-**Companies** lists every company faux-person has, about 8,000, each once,
+**Companies** lists every company faux-person has, 20,000, each once,
 shuffled into a random order, 25 to a page. It has no Count: type the start
 of a name in **Name starts with** and press **Filter** to narrow the list, or
 click a column header to sort it. **Random** then **Filter** shuffles it again.
