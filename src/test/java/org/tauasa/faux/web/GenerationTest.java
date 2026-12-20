@@ -168,7 +168,7 @@ class GenerationTest {
                     "the same seed gives the same order");
             assertNotEquals(shuffled, Kind.COMPANIES.generate(new RowsKey(Kind.COMPANIES, 0, 9L, null, real)));
         }
-        assertTrue(Kind.allCompanies(false).size() > 7_000, "faux-person 0.8.0's 8,000");
+        assertTrue(Kind.allCompanies(false).size() > 15_000, "faux-person 1.0.0's 20,000");
     }
 
     @Test
